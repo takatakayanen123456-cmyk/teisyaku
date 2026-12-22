@@ -1,0 +1,3040 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>定尺カット＆端材ロス一発計算機 v2 | 無料・登録不要の1次元取り合わせ最適化ツール</title>
+  <meta name="description" content="木材・パイプ・アングル・ケーブル等の定尺カット計算と端材ロス最適化をブラウザだけで完結。切りしろ（ノコ刃厚）・ハナ切り・手持ち端材の優先消費・単価比較に対応した無料・登録不要の現場向け1Dカットリスト計算ツールです。">
+  <meta name="theme-color" content="#1e3a5f">
+
+  <!-- Google AdSense (審査・自動広告用) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8713063737815422" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #1e3a5f;
+      --primary-hover: #152b47;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --kerf-color: #ef4444;
+      --trim-color: #f59e0b;
+      --waste-color: #e2e8f0;
+      --reusable-color: #10b981;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif;
+      line-height: 1.6;
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f2942 100%);
+      color: #ffffff;
+      padding: 16px 16px 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .lang-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .header-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .app-subtitle {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* Inputs & Selects (iPhone Safari自動ズーム防止: 必ず16px以上) */
+    input, select, textarea {
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text);
+      background-color: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      max-width: 100%;
+      width: 100%;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.15);
+    }
+
+    .lang-select {
+      width: auto;
+      min-width: 130px;
+      padding: 7px 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background-color: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lang-select option {
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 14px 84px;
+    }
+
+    /* AdSense Containers (高さ固定禁止・仮バナー禁止) */
+    .ad-container {
+      margin: 12px auto;
+      text-align: center;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid var(--border-light);
+      padding-bottom: 8px;
+    }
+
+    .section-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: -4px 0 12px;
+    }
+
+    /* Form Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .field .hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .stock-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stock-box-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 8px;
+    }
+
+    /* Fraction Guide (inch / ft のみ表示) */
+    .fraction-guide {
+      display: none;
+      margin-top: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #1e3a8a;
+    }
+
+    .fraction-guide.visible {
+      display: block;
+    }
+
+    .fraction-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    /* Dynamic Rows */
+    .dynamic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .part-row {
+      display: grid;
+      grid-template-columns: 1.1fr 0.75fr 1.4fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .offcut-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .row-header-labels {
+      display: grid;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 8px 4px;
+    }
+
+    .row-header-labels.part-cols {
+      grid-template-columns: 1.1fr 0.75fr 1.4fr 42px;
+    }
+
+    .row-header-labels.offcut-cols {
+      grid-template-columns: 1.2fr 0.9fr 42px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+      line-height: 1.2;
+      min-height: 46px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-accent:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background-color: #ffffff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+
+    .btn-outline:hover {
+      background-color: #eff6ff;
+    }
+
+    .btn-ghost {
+      background-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-ghost:hover {
+      background-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-danger-soft {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      min-height: 42px;
+      min-width: 42px;
+      padding: 6px 10px;
+      font-size: 1rem;
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .sub-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Alert / Error / Undo Bar */
+    .alert-box {
+      display: none;
+      background-color: var(--danger-bg);
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .alert-box.visible {
+      display: block;
+    }
+
+    .undo-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #1e293b;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .undo-bar.visible {
+      display: flex;
+    }
+
+    /* Preset Storage Bar */
+    .preset-controls {
+      display: grid;
+      grid-template-columns: 1.4fr auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .preset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+    }
+
+    .preset-chip button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      padding: 2px 4px;
+      color: var(--primary);
+      font-size: 0.85rem;
+    }
+
+    .preset-chip .chip-del {
+      color: var(--danger);
+    }
+
+    /* Results Area */
+    #resultsSection {
+      display: none;
+    }
+
+    #resultsSection.visible {
+      display: block;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .compare-banner {
+      display: none;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .compare-banner.visible {
+      display: block;
+    }
+
+    /* Legend */
+    .bar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border-radius: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Pattern Group Card */
+    .pattern-card {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #ffffff;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .pattern-card.completed {
+      background: #f1f5f9;
+      opacity: 0.72;
+      border-color: #94a3b8;
+    }
+
+    .pattern-card.completed .pattern-title-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .pattern-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .pattern-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--primary);
+    }
+
+    .pattern-check-label input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-new {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-existing {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .badge-count {
+      background: #1e3a5f;
+      color: #ffffff;
+    }
+
+    /* Visual Horizontal Bar */
+    .cut-bar {
+      display: flex;
+      width: 100%;
+      height: 36px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #94a3b8;
+      background: var(--waste-color);
+      margin-bottom: 8px;
+    }
+
+    .bar-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
+      overflow: hidden;
+      white-space: nowrap;
+      border-right: 1px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .bar-seg.trim {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f59e0b,
+        #f59e0b 4px,
+        #d97706 4px,
+        #d97706 8px
+      );
+      color: #111827;
+    }
+
+    .bar-seg.kerf {
+      background: var(--kerf-color);
+      min-width: 2px;
+      border-right: none;
+    }
+
+    .bar-seg.waste {
+      background: repeating-linear-gradient(
+        45deg,
+        #e2e8f0,
+        #e2e8f0 6px,
+        #cbd5e1 6px,
+        #cbd5e1 12px
+      );
+      color: #334155;
+    }
+
+    .bar-seg.reusable {
+      background: repeating-linear-gradient(
+        45deg,
+        #a7f3d0,
+        #a7f3d0 6px,
+        #6ee7b7 6px,
+        #6ee7b7 12px
+      );
+      color: #064e3b;
+    }
+
+    .pattern-details {
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .pattern-detail-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .bar-tooltip-info {
+      display: none;
+      margin-top: 6px;
+      padding: 6px 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .bar-tooltip-info.visible {
+      display: block;
+    }
+
+    /* Reusable List */
+    .reusable-box {
+      display: none;
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+
+    .reusable-box.visible {
+      display: block;
+    }
+
+    .reusable-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      color: #065f46;
+    }
+
+    .reusable-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      color: #064e3b;
+    }
+
+    /* Disclaimer Box */
+    .disclaimer-box {
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    /* SEO Article & FAQ */
+    .article-card h2 {
+      font-size: 1.15rem;
+      color: var(--primary);
+      margin: 0 0 10px;
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    .article-card h3 {
+      font-size: 1rem;
+      color: var(--primary);
+      margin: 18px 0 6px;
+    }
+
+    .article-card p, .article-card li {
+      font-size: 0.92rem;
+      color: #334155;
+    }
+
+    .article-card ul, .article-card ol {
+      padding-left: 20px;
+      margin: 6px 0 12px;
+    }
+
+    .faq-item {
+      border-top: 1px solid var(--border-light);
+      padding: 10px 0;
+    }
+
+    .faq-q {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.94rem;
+      margin-bottom: 4px;
+    }
+
+    .faq-a {
+      font-size: 0.9rem;
+      color: #334155;
+      margin: 0;
+    }
+
+    .bookmark-hint {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 16px 0 4px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 720px) {
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .action-bar {
+        grid-template-columns: 1fr;
+      }
+      .preset-controls {
+        grid-template-columns: 1fr;
+      }
+      .row-header-labels.part-cols {
+        display: none;
+      }
+      .part-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .part-row .part-label-input {
+        grid-column: 1 / 2;
+      }
+      .part-row .btn-danger-soft {
+        grid-column: 2 / 3;
+        justify-self: end;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .app-title {
+        font-size: 1.18rem;
+      }
+    }
+
+    /* Print / PDF 現場切断指示書レイアウト */
+    @media print {
+      body {
+        background: #ffffff;
+        color: #000000;
+        font-size: 11pt;
+      }
+      .app-header,
+      .ad-container,
+      .no-print,
+      .action-bar,
+      .sub-action-bar,
+      .toast,
+      .undo-bar,
+      .bookmark-hint,
+      .site-footer,
+      .article-card {
+        display: none !important;
+      }
+      .container {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #999;
+        margin-bottom: 10px;
+        padding: 10px;
+      }
+      #inputCard, #presetCard {
+        display: none !important;
+      }
+      #resultsSection {
+        display: block !important;
+      }
+      .pattern-card {
+        border: 1px solid #333;
+        break-inside: avoid;
+      }
+      .cut-bar {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-only-header {
+        display: block !important;
+        margin-bottom: 12px;
+        border-bottom: 2px solid #000;
+        padding-bottom: 6px;
+      }
+    }
+
+    .print-only-header {
+      display: none;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 20px 16px;
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    .site-footer a {
+      color: #93c5fd;
+      text-decoration: underline;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="header-btn-group no-print">
+          <button type="button" class="btn btn-ghost" id="btnHeaderSample" data-i18n="btn_sample">サンプル読込</button>
+          <button type="button" class="btn btn-ghost" id="btnHeaderShare" data-i18n="btn_share_short">共有・紹介</button>
+        </div>
+        <div class="lang-wrap no-print">
+          <select id="langSelect" class="lang-select" aria-label="Language">
+            <option value="auto">AUTO</option>
+            <option value="ja">日本語</option>
+            <option value="en">English</option>
+            <option value="zh">简体中文</option>
+            <option value="ko">한국어</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </div>
+      </div>
+      <h1 class="app-title" data-i18n="app_title">定尺カット＆端材ロス一発計算機 v2</h1>
+      <p class="app-subtitle" data-i18n="app_subtitle">木材・パイプ・アングル・ケーブルの定尺カット最適化と端材ロス計算を、無料・登録不要のブラウザだけで完結する1次元取り合わせ計算機です。</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 印刷時のみ表示するヘッダー -->
+    <div class="print-only-header">
+      <h2 style="margin:0; font-size:16pt;" data-i18n="print_title">切断指示書（定尺カット＆端材ロス計算結果）</h2>
+      <p id="printMeta" style="margin:4px 0 0; font-size:9.5pt; color:#333;"></p>
+    </div>
+
+    <!-- AdSense 上部（ヘッダー直下・レスポンシブ自動調整） -->
+    <div class="ad-container no-print">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-8713063737815422"
+           data-ad-slot="6346072913"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
+
+    <!-- 誤操作対策 Undo 通知バー -->
+    <div id="undoBar" class="undo-bar no-print">
+      <span data-i18n="undo_msg">入力内容をクリアしました。</span>
+      <button type="button" id="btnUndoClear" class="btn btn-accent btn-sm" data-i18n="btn_undo">元に戻す</button>
+    </div>
+
+    <!-- 入力エラー警告ボックス -->
+    <div id="errorBox" class="alert-box no-print" role="alert"></div>
+
+    <!-- 入力カード -->
+    <section class="card no-print" id="inputCard">
+      <h2 class="card-title" data-i18n="sec_stock_title">1. 定尺材料・加工条件の設定</h2>
+      <div class="grid-2" style="margin-bottom: 12px;">
+        <div class="stock-box">
+          <div class="stock-box-title" data-i18n="stock1_heading">定尺1（基本・必須）</div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="stock1Len" data-i18n="lbl_length">長さ</label>
+              <input type="number" id="stock1Len" inputmode="decimal" step="any" min="0" placeholder="例: 3000" data-i18n-placeholder="ph_stock1_len">
+            </div>
+            <div class="field">
+              <label for="stock1Price" data-i18n="lbl_price_opt">単価（任意）</label>
+              <input type="number" id="stock1Price" inputmode="decimal" step="any" min="0" placeholder="例: 1000" data-i18n-placeholder="ph_stock1_price">
+            </div>
+          </div>
+        </div>
+
+        <div class="stock-box">
+          <div class="stock-box-title" data-i18n="stock2_heading">定尺2（併用・コスト比較・任意）</div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="stock2Len" data-i18n="lbl_length">長さ</label>
+              <input type="number" id="stock2Len" inputmode="decimal" step="any" min="0" placeholder="例: 4000" data-i18n-placeholder="ph_stock2_len">
+            </div>
+            <div class="field">
+              <label for="stock2Price" data-i18n="lbl_price_opt">単価（任意）</label>
+              <input type="number" id="stock2Price" inputmode="decimal" step="any" min="0" placeholder="例: 1250" data-i18n-placeholder="ph_stock2_price">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="field">
+          <label for="unitSelect" data-i18n="lbl_unit">単位</label>
+          <select id="unitSelect">
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+            <option value="m">m</option>
+            <option value="inch">inch</option>
+            <option value="ft">ft</option>
+            <option value="" data-i18n="opt_unit_none">なし</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="kerfInput" data-i18n="lbl_kerf">切りしろ（ノコ刃厚）</label>
+          <input type="number" id="kerfInput" inputmode="decimal" step="any" min="0" value="3">
+          <span class="hint" data-i18n="hint_allow_zero">0も入力可能</span>
+        </div>
+        <div class="field">
+          <label for="trimInput" data-i18n="lbl_trim">端部切り落とし（ハナ切り）</label>
+          <input type="number" id="trimInput" inputmode="decimal" step="any" min="0" value="0">
+          <span class="hint" data-i18n="hint_trim">有効長＝定尺−切り落とし</span>
+        </div>
+        <div class="field">
+          <label for="reusableMinInput" data-i18n="lbl_reusable_min">使える端材の基準長（任意）</label>
+          <input type="number" id="reusableMinInput" inputmode="decimal" step="any" min="0" placeholder="例: 500" data-i18n-placeholder="ph_reusable_min">
+          <span class="hint" data-i18n="hint_reusable">以上の余りを自動抽出</span>
+        </div>
+      </div>
+
+      <!-- inch / ft 選択時のみ表示する分数→小数 簡易変換ガイド -->
+      <div id="fractionGuide" class="fraction-guide">
+        <strong data-i18n="frac_guide_title">分数 → 小数 簡易変換ガイド（入力の目安）</strong>
+        <div class="fraction-grid">
+          <span>1/8 = 0.125</span>
+          <span>1/4 = 0.25</span>
+          <span>3/8 = 0.375</span>
+          <span>1/2 = 0.5</span>
+          <span>5/8 = 0.625</span>
+          <span>3/4 = 0.75</span>
+          <span>7/8 = 0.875</span>
+        </div>
+      </div>
+
+      <!-- 手持ち端材（既存在庫）優先消費枠 -->
+      <h2 class="card-title" style="margin-top: 20px;" data-i18n="sec_offcut_title">2. 手持ち端材（既存在庫）の優先消費（任意）</h2>
+      <p class="section-desc" data-i18n="sec_offcut_desc">すでにある端材を入力すると、新品の定尺より優先して割り当て、追加で必要な新品本数を算出します。</p>
+      <div class="row-header-labels offcut-cols">
+        <span data-i18n="col_length">長さ</span>
+        <span data-i18n="col_qty">本数</span>
+        <span></span>
+      </div>
+      <div id="offcutList" class="dynamic-list"></div>
+      <button type="button" id="btnAddOffcut" class="btn btn-outline btn-sm" data-i18n="btn_add_offcut">＋ 手持ち端材を追加</button>
+
+      <!-- 切り出したいパーツ -->
+      <h2 class="card-title" style="margin-top: 20px;" data-i18n="sec_parts_title">3. 切り出したいパーツ一覧</h2>
+      <div class="row-header-labels part-cols">
+        <span data-i18n="col_length">長さ</span>
+        <span data-i18n="col_qty">本数</span>
+        <span data-i18n="col_label">ラベル・メモ（任意）</span>
+        <span></span>
+      </div>
+      <div id="partsList" class="dynamic-list"></div>
+      <button type="button" id="btnAddPart" class="btn btn-outline btn-sm" data-i18n="btn_add_part">＋ パーツ行を追加</button>
+
+      <!-- メイン操作ボタン -->
+      <div class="action-bar">
+        <button type="button" id="btnCalculate" class="btn btn-primary" data-i18n="btn_calculate">✂️ カット最適化を計算する</button>
+        <button type="button" id="btnLoadSample" class="btn btn-accent" data-i18n="btn_sample">サンプル読込</button>
+        <button type="button" id="btnClearAll" class="btn btn-outline" data-i18n="btn_clear">入力クリア</button>
+      </div>
+    </section>
+
+    <!-- LocalStorage パターン保存カード -->
+    <section class="card no-print" id="presetCard">
+      <h2 class="card-title" data-i18n="sec_preset_title">よく使う資材・パターンの保存（ブラウザ保存）</h2>
+      <div class="preset-controls">
+        <input type="text" id="presetNameInput" placeholder="例: 2x4材 棚板セット" data-i18n-placeholder="ph_preset_name">
+        <button type="button" id="btnSavePreset" class="btn btn-primary btn-sm" data-i18n="btn_save_preset">現在の入力を保存</button>
+        <button type="button" id="btnExportClearHint" class="btn btn-outline btn-sm" style="display:none;"></button>
+      </div>
+      <div id="presetList" class="preset-list"></div>
+    </section>
+
+    <!-- 計算結果セクション -->
+    <section class="card" id="resultsSection">
+      <h2 class="card-title" data-i18n="sec_result_title">計算結果・切断レイアウト</h2>
+
+      <!-- 定尺2併用時の比較メッセージ -->
+      <div id="compareBanner" class="compare-banner"></div>
+
+      <!-- KPI サマリー -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpi_stocks">最小必要本数</div>
+          <div class="kpi-value" id="kpiTotalStocks">-</div>
+          <div class="kpi-sub" id="kpiStocksBreakdown"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpi_util">材料利用率</div>
+          <div class="kpi-value" id="kpiUtil">-</div>
+          <div class="kpi-sub" id="kpiUsedLen"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpi_waste">端材ロス率</div>
+          <div class="kpi-value" id="kpiWaste">-</div>
+          <div class="kpi-sub" id="kpiWasteLen"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpi_cost">材料費総額 / ロス額</div>
+          <div class="kpi-value" id="kpiCost">-</div>
+          <div class="kpi-sub" id="kpiWasteCost"></div>
+        </div>
+      </div>
+
+      <!-- 棒グラフ凡例 -->
+      <div class="bar-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#2563eb;"></span><span data-i18n="leg_part">パーツ</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span><span data-i18n="leg_trim">ハナ切り</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span><span data-i18n="leg_kerf">切りしろ</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#6ee7b7;"></span><span data-i18n="leg_reusable">再利用可能端材</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#cbd5e1;"></span><span data-i18n="leg_waste">廃棄端材</span></span>
+      </div>
+
+      <p class="section-desc no-print" data-i18n="bar_tap_hint">※各バーをタップ/クリックすると詳細内訳を確認できます。作業が終わったパターンは左のチェックボックスで完了印を付けられます。</p>
+
+      <!-- パターン別グルーピング表示 -->
+      <div id="patternOutput"></div>
+
+      <!-- 再利用できる端材リスト -->
+      <div id="reusableBox" class="reusable-box">
+        <h3 data-i18n="reusable_title">再利用できる端材リスト（基準長以上）</h3>
+        <ul id="reusableList" class="reusable-list"></ul>
+      </div>
+
+      <!-- 結果アクションバー -->
+      <div class="sub-action-bar no-print">
+        <button type="button" id="btnCopyText" class="btn btn-primary btn-sm" data-i18n="btn_copy">📋 発注・切断テキストをコピー</button>
+        <button type="button" id="btnPrint" class="btn btn-accent btn-sm" data-i18n="btn_print">🖨️ 現場用に印刷 / PDF出力</button>
+        <button type="button" id="btnShareResult" class="btn btn-outline btn-sm" data-i18n="btn_share_full">同じ悩みを持つ人にこのツールを紹介する</button>
+      </div>
+
+      <!-- 法的免責事項（結果画面下部・常時表示） -->
+      <div class="disclaimer-box">
+        <strong data-i18n="disclaimer_title">【免責事項】</strong>
+        <span data-i18n="disclaimer_body">本ツールで算出される切断レイアウト・必要本数・金額・端材情報はあくまで計算上の目安であり、厳密な数学的最適解・施工精度・安全性・結果を運営者は一切保証しません。材料の発注・切断・施工は必ずご自身で寸法と現物をご確認のうえ実施してください。本ツールの利用に伴う材料の過不足・損害・トラブル等の一切の責任はユーザー自身に帰属します。</span>
+      </div>
+    </section>
+
+    <!-- AdSense 結果直下（解説記事の上・レスポンシブ自動調整） -->
+    <div class="ad-container no-print">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-8713063737815422"
+           data-ad-slot="6346072913"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
+
+    <!-- SEO対策・充実した解説記事＆FAQセクション -->
+    <article class="card article-card no-print">
+      <h2 data-i18n="art_h2">定尺カット計算と端材ロス最適化の完全ガイド</h2>
+      <p data-i18n="art_p1">建築・内装・電気・配管・鉄工・木工・DIYの現場では、決まった長さの材料（定尺材）から必要なパーツを無駄なく切り出す「1次元取り合わせ計算」が欠かせません。このブラウザ版ツールは、無料で登録不要のまま、木材の取り数計算（切りしろ・ノコ刃厚対応）やパイプ・鋼材の切断最適化と端材ロス計算をその場で実行できます。</p>
+
+      <h3 data-i18n="art_how_h3">ツールの詳しい使い方</h3>
+      <ol>
+        <li data-i18n="art_how_1">定尺の長さ（例：3000mm、4000mm）と必要に応じて単価を入力します。定尺2を併用すると、2種類の長さからコスト・ロスを抑えた組み合わせを自動比較できます。</li>
+        <li data-i18n="art_how_2">単位（mm / cm / m / inch / ft / なし）、切りしろ（ノコ刃・切断刃の厚み）、端部切り落とし（ハナ切り）、再利用できる端材の基準長を設定します。inchやft選択時は分数→小数の簡易変換ガイドが表示されます。</li>
+        <li data-i18n="art_how_3">手持ち端材がある場合は優先消費枠に登録します。新品の定尺より優先して割り当てられ、追加購入が必要な新品本数を正確に把握できます。</li>
+        <li data-i18n="art_how_4">切り出したいパーツの長さ・本数・メモ（「両端45°」など）を入力し、「カット最適化を計算する」を押すと、色分けバーと同一パターンのグルーピング結果が表示されます。</li>
+      </ol>
+
+      <h3 data-i18n="art_logic_h3">計算ロジック（FFD法・切りしろ・ハナ切り）</h3>
+      <p data-i18n="art_logic_p">本ツールは、パーツを長い順に並べ替えて効率よく定尺へ詰め込む高速なFFD法（First-Fit Decreasing）を採用しています。定尺の有効長は「定尺長さ − 端部切り落とし」で計算し、パーツを切り出す際の切りしろ（カーフ）を毎回差し引いてシミュレーションを行います。すべての処理は端末のブラウザ内（Vanilla JS）で完結するため、外部サーバーへのデータ送信やAPI遅延は一切ありません。</p>
+
+      <h3 data-i18n="art_faq_h3">よくある質問（FAQ）</h3>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faq_q1">Q. スマホ（iPhone / Android）や現場のオフライン環境でも使えますか？</div>
+        <p class="faq-a" data-i18n="faq_a1">はい。一度ページを開けば、すべての計算とLocalStorageへの保存がブラウザ内で完結するため、iPhoneやAndroidでも快適に動作します。</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faq_q2">Q. 切りしろ（ノコ刃厚）を「0」にして計算できますか？</div>
+        <p class="faq-a" data-i18n="faq_a2">はい。ケーブルや樹脂モールなど切断ロスがほぼない資材の場合は、切りしろ・端部切り落としともに「0」を入力して計算できます。</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faq_q3">Q. 印刷時に広告やボタンを消して切断指示書として使えますか？</div>
+        <p class="faq-a" data-i18n="faq_a3">はい。「現場用に印刷 / PDF出力」ボタンを押すと、広告や入力欄を自動で非表示にし、色分けバーとチェック欄のみをきれいにA4用紙などへ出力できます。</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faq_q4">Q. 入力した寸法データや保存パターンは外部に送信されますか？</div>
+        <p class="faq-a" data-i18n="faq_a4">いいえ。入力データや保存したパターンはすべてお使いのブラウザのLocalStorageに保存され、開発者サーバー等へ送信されることはありません。</p>
+      </div>
+    </article>
+
+    <p class="bookmark-hint no-print" data-i18n="bookmark_hint">💡 次回すぐ開けるように、ブラウザのブックマークやスマホの「ホーム画面に追加」をしておくと便利です。</p>
+  </main>
+<!-- Footer -->
+  <footer class="site-footer no-print">
+    <div class="footer-links">
+      <a href="./privacy.html" data-i18n="privacy_link">プライバシーポリシー・免責事項</a>
+    </div>
+    <p style="margin: 6px 0;" data-i18n="footer_disclaimer">※本ツールの計算結果は目安であり、厳密な最適解・施工結果を保証するものではありません。</p>
+    <p style="margin: 6px 0 0; opacity: 0.8;">&copy; Linear Cut &amp; Waste Calc Lite</p>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. 多言語辞書（主要8言語：ja, en, zh, ko, es, pt, fr, de）
+      // ============================================================
+      const translations = {
+        ja: {
+          page_title: '定尺カット＆端材ロス一発計算機 v2 | 無料・登録不要の1次元取り合わせ最適化ツール',
+          app_title: '定尺カット＆端材ロス一発計算機 v2',
+          app_subtitle: '木材・パイプ・アングル・ケーブルの定尺カット最適化と端材ロス計算を、無料・登録不要のブラウザだけで完結する1次元取り合わせ計算機です。',
+          print_title: '切断指示書（定尺カット＆端材ロス計算結果）',
+          btn_sample: 'サンプル読込',
+          btn_share_short: '共有・紹介',
+          btn_share_full: '同じ悩みを持つ人にこのツールを紹介する',
+          undo_msg: '入力内容をクリアしました。',
+          btn_undo: '元に戻す',
+          sec_stock_title: '1. 定尺材料・加工条件の設定',
+          stock1_heading: '定尺1（基本・必須）',
+          stock2_heading: '定尺2（併用・コスト比較・任意）',
+          lbl_length: '長さ',
+          lbl_price_opt: '単価（任意）',
+          ph_stock1_len: '例: 3000',
+          ph_stock1_price: '例: 1000',
+          ph_stock2_len: '例: 4000',
+          ph_stock2_price: '例: 1250',
+          lbl_unit: '単位',
+          opt_unit_none: 'なし',
+          lbl_kerf: '切りしろ（ノコ刃厚）',
+          hint_allow_zero: '0も入力可能',
+          lbl_trim: '端部切り落とし（ハナ切り）',
+          hint_trim: '有効長＝定尺−切り落とし',
+          lbl_reusable_min: '使える端材の基準長（任意）',
+          ph_reusable_min: '例: 500',
+          hint_reusable: '以上の余りを自動抽出',
+          frac_guide_title: '分数 → 小数 簡易変換ガイド（入力の目安）',
+          sec_offcut_title: '2. 手持ち端材（既存在庫）の優先消費（任意）',
+          sec_offcut_desc: 'すでにある端材を入力すると、新品の定尺より優先して割り当て、追加で必要な新品本数を算出します。',
+          col_length: '長さ',
+          col_qty: '本数',
+          col_label: 'ラベル・メモ（任意）',
+          btn_add_offcut: '＋ 手持ち端材を追加',
+          sec_parts_title: '3. 切り出したいパーツ一覧',
+          btn_add_part: '＋ パーツ行を追加',
+          ph_part_len: '長さ',
+          ph_part_qty: '本数',
+          ph_part_label: '例: 柱 / 両端45°',
+          ph_offcut_len: '端材の長さ',
+          btn_calculate: '✂️ カット最適化を計算する',
+          btn_clear: '入力クリア',
+          sec_preset_title: 'よく使う資材・パターンの保存（ブラウザ保存）',
+          ph_preset_name: '例: 2x4材 棚板セット',
+          btn_save_preset: '現在の入力を保存',
+          sec_result_title: '計算結果・切断レイアウト',
+          kpi_stocks: '最小必要本数',
+          kpi_util: '材料利用率',
+          kpi_waste: '端材ロス率',
+          kpi_cost: '材料費総額 / ロス額',
+          leg_part: 'パーツ',
+          leg_trim: 'ハナ切り',
+          leg_kerf: '切りしろ',
+          leg_reusable: '再利用可能端材',
+          leg_waste: '廃棄端材',
+          bar_tap_hint: '※各バーをタップ/クリックすると詳細内訳を確認できます。作業が終わったパターンは左のチェックボックスで完了印を付けられます。',
+          reusable_title: '再利用できる端材リスト（基準長以上）',
+          btn_copy: '📋 発注・切断テキストをコピー',
+          btn_print: '🖨️ 現場用に印刷 / PDF出力',
+          disclaimer_title: '【免責事項】',
+          disclaimer_body: '本ツールで算出される切断レイアウト・必要本数・金額・端材情報はあくまで計算上の目安であり、厳密な数学的最適解・施工精度・安全性・結果を運営者は一切保証しません。材料の発注・切断・施工は必ずご自身で寸法と現物をご確認のうえ実施してください。本ツールの利用に伴う材料の過不足・損害・トラブル等の一切の責任はユーザー自身に帰属します。',
+          art_h2: '定尺カット計算と端材ロス最適化の完全ガイド',
+          art_p1: '建築・内装・電気・配管・鉄工・木工・DIYの現場では、決まった長さの材料（定尺材）から必要なパーツを無駄なく切り出す「1次元取り合わせ計算」が欠かせません。このブラウザ版ツールは、無料で登録不要のまま、木材の取り数計算（切りしろ・ノコ刃厚対応）やパイプ・鋼材の切断最適化と端材ロス計算をその場で実行できます。',
+          art_how_h3: 'ツールの詳しい使い方',
+          art_how_1: '定尺の長さ（例：3000mm、4000mm）と必要に応じて単価を入力します。定尺2を併用すると、2種類の長さからコスト・ロスを抑えた組み合わせを自動比較できます。',
+          art_how_2: '単位（mm / cm / m / inch / ft / なし）、切りしろ（ノコ刃・切断刃の厚み）、端部切り落とし（ハナ切り）、再利用できる端材の基準長を設定します。inchやft選択時は分数→小数の簡易変換ガイドが表示されます。',
+          art_how_3: '手持ち端材がある場合は優先消費枠に登録します。新品の定尺より優先して割り当てられ、追加購入が必要な新品本数を正確に把握できます。',
+          art_how_4: '切り出したいパーツの長さ・本数・メモ（「両端45°」など）を入力し、「カット最適化を計算する」を押すと、色分けバーと同一パターンのグルーピング結果が表示されます。',
+          art_logic_h3: '計算ロジック（FFD法・切りしろ・ハナ切り）',
+          art_logic_p: '本ツールは、パーツを長い順に並べ替えて効率よく定尺へ詰め込む高速なFFD法（First-Fit Decreasing）を採用しています。定尺の有効長は「定尺長さ − 端部切り落とし」で計算し、パーツを切り出す際の切りしろ（カーフ）を毎回差し引いてシミュレーションを行います。すべての処理は端末のブラウザ内（Vanilla JS）で完結するため、外部サーバーへのデータ送信やAPI遅延は一切ありません。',
+          art_faq_h3: 'よくある質問（FAQ）',
+          faq_q1: 'Q. スマホ（iPhone / Android）や現場のオフライン環境でも使えますか？',
+          faq_a1: 'はい。一度ページを開けば、すべての計算とLocalStorageへの保存がブラウザ内で完結するため、iPhoneやAndroidでも快適に動作します。',
+          faq_q2: 'Q. 切りしろ（ノコ刃厚）を「0」にして計算できますか？',
+          faq_a2: 'はい。ケーブルや樹脂モールなど切断ロスがほぼない資材の場合は、切りしろ・端部切り落としともに「0」を入力して計算できます。',
+          faq_q3: 'Q. 印刷時に広告やボタンを消して切断指示書として使えますか？',
+          faq_a3: 'はい。「現場用に印刷 / PDF出力」ボタンを押すと、広告や入力欄を自動で非表示にし、色分けバーとチェック欄のみをきれいにA4用紙などへ出力できます。',
+          faq_q4: 'Q. 入力した寸法データや保存パターンは外部に送信されますか？',
+          faq_a4: 'いいえ。入力データや保存したパターンはすべてお使いのブラウザのLocalStorageに保存され、開発者サーバー等へ送信されることはありません。',
+          bookmark_hint: '💡 次回すぐ開けるように、ブラウザのブックマークやスマホの「ホーム画面に追加」をしておくと便利です。',
+          privacy_link: 'プライバシーポリシー・免責事項',
+          footer_disclaimer: '※本ツールの計算結果は目安であり、厳密な最適解・施工結果を保証するものではありません。',
+          msg_err_no_stock: '定尺1の長さ（有効長）を正しく入力してください。',
+          msg_err_no_parts: '切り出したいパーツを1つ以上入力してください（長さ・本数は1以上）。',
+          msg_err_too_long: '以下のパーツは定尺の有効長（切り落とし後）を超えているため切断できません：',
+          msg_err_trim_too_big: '端部切り落とし（ハナ切り）が定尺の長さ以上になっています。',
+          msg_preset_saved: 'パターンをブラウザに保存しました。',
+          msg_preset_need_name: '保存するパターン名を入力してください。',
+          msg_preset_loaded: 'パターンを読み込みました。',
+          msg_preset_deleted: 'パターンを削除しました。',
+          msg_sample_loaded: 'サンプルデータを読み込みました。',
+          msg_copied: '発注・切断テキストをコピーしました。',
+          msg_share_copied: '紹介文とURLをコピーしました。',
+          share_text: '木材・パイプ・アングルの定尺カットと端材ロスをブラウザだけで一発計算！切りしろ・ハナ切り・手持ち端材の優先消費にも対応した無料ツールです。',
+          lbl_pattern: 'パターン',
+          lbl_new_stock: '新品',
+          lbl_existing_stock: '手持ち端材',
+          lbl_pcs: '本',
+          lbl_waste_rem: '残り端材',
+          lbl_used_sum: '使用合計',
+          lbl_breakdown_new: '新品',
+          lbl_breakdown_ex: '手持ち',
+          lbl_waste_cost: '端材ロス額',
+          lbl_no_price: '単価未入力',
+          lbl_compare_stock: '定尺1と定尺2をコスト・ロス比較し、最も有利な組み合わせを自動選択しました。',
+          lbl_preset_empty: 'まだ保存されたパターンはありません。',
+          lbl_no_reusable: '基準長以上の再利用できる端材はありません。'
+        },
+        en: {
+          page_title: 'Linear Cut & Waste Calc Lite | Free 1D Cutting Stock Calculator Online',
+          app_title: 'Linear Cut & Waste Calc Lite',
+          app_subtitle: 'A free online linear cut list calculator and 1D cutting stock optimizer with kerf, end trim, existing offcuts, and waste percentage tracking. No signup required.',
+          print_title: 'Cutting Instruction Sheet (Linear Cut Result)',
+          btn_sample: 'Load Sample',
+          btn_share_short: 'Share',
+          btn_share_full: 'Share this tool with someone who needs it',
+          undo_msg: 'Inputs have been cleared.',
+          btn_undo: 'Undo',
+          sec_stock_title: '1. Stock Length & Cutting Settings',
+          stock1_heading: 'Stock 1 (Primary / Required)',
+          stock2_heading: 'Stock 2 (Optional / Cost Compare)',
+          lbl_length: 'Length',
+          lbl_price_opt: 'Unit Price (Opt.)',
+          ph_stock1_len: 'e.g. 3000',
+          ph_stock1_price: 'e.g. 25',
+          ph_stock2_len: 'e.g. 4000',
+          ph_stock2_price: 'e.g. 32',
+          lbl_unit: 'Unit',
+          opt_unit_none: 'None',
+          lbl_kerf: 'Saw Kerf (Blade Width)',
+          hint_allow_zero: '0 is allowed',
+          lbl_trim: 'End Trim (Squaring Cut)',
+          hint_trim: 'Usable = Stock − Trim',
+          lbl_reusable_min: 'Min. Reusable Offcut (Opt.)',
+          ph_reusable_min: 'e.g. 500',
+          hint_reusable: 'Auto-extract leftovers ≥ this',
+          frac_guide_title: 'Fraction to Decimal Quick Guide',
+          sec_offcut_title: '2. Existing Offcuts Inventory (Priority Use, Opt.)',
+          sec_offcut_desc: 'Enter leftover stock you already own. It will be used before buying new stock lengths.',
+          col_length: 'Length',
+          col_qty: 'Qty',
+          col_label: 'Label / Note (Opt.)',
+          btn_add_offcut: '+ Add Existing Offcut',
+          sec_parts_title: '3. Required Parts List',
+          btn_add_part: '+ Add Part Row',
+          ph_part_len: 'Length',
+          ph_part_qty: 'Qty',
+          ph_part_label: 'e.g. Leg / 45° miter',
+          ph_offcut_len: 'Offcut length',
+          btn_calculate: '✂️ Optimize Cuts',
+          btn_clear: 'Clear All',
+          sec_preset_title: 'Saved Presets (Local Browser Storage)',
+          ph_preset_name: 'e.g. Deck Frame Set',
+          btn_save_preset: 'Save Current Setup',
+          sec_result_title: 'Optimized Cutting Layout & Results',
+          kpi_stocks: 'Total Stocks Used',
+          kpi_util: 'Utilization Rate',
+          kpi_waste: 'Waste Percentage',
+          kpi_cost: 'Total Cost / Waste Cost',
+          leg_part: 'Part',
+          leg_trim: 'End Trim',
+          leg_kerf: 'Kerf',
+          leg_reusable: 'Reusable Offcut',
+          leg_waste: 'Scrap Waste',
+          bar_tap_hint: '* Tap/click any bar to inspect details. Use checkboxes on the left to mark completed cuts.',
+          reusable_title: 'Reusable Offcuts List (≥ Min. Threshold)',
+          btn_copy: '📋 Copy Cut & Order List',
+          btn_print: '🖨️ Print / Save PDF Sheet',
+          disclaimer_title: '[Disclaimer]',
+          disclaimer_body: 'All cutting layouts, stock counts, costs, and waste figures calculated by this tool are estimates only. The operator does not guarantee mathematical optimality, construction accuracy, or safety. Always verify dimensions and actual materials before ordering or cutting. You assume all responsibility for shortages, damages, or issues arising from use.',
+          art_h2: 'Complete Guide to Linear Cut Optimization & Waste Reduction',
+          art_p1: 'Whether you work with lumber, pipes, steel rebar, aluminum rails, or cables, minimizing scrap is essential. This free online linear cut list calculator works right in your browser with no signup. Use it as a pipe cutting optimizer, lumber cut list generator, or rebar steel length cut calculator with full kerf and waste percentage support.',
+          art_how_h3: 'How to Use This 1D Cutting Stock Calculator',
+          art_how_1: 'Enter your primary stock length (e.g., 3000 mm or 96 in) and optional unit price. Add Stock 2 to automatically compare cost and waste across two stock sizes.',
+          art_how_2: 'Select your unit (mm, cm, m, inch, ft, or none), blade kerf, end trim, and minimum reusable offcut length. When inch or ft is selected, a fraction-to-decimal guide appears.',
+          art_how_3: 'Add existing offcuts from inventory so the optimizer consumes them first before calculating how many new stock bars you need to buy.',
+          art_how_4: 'List your required part lengths, quantities, and notes (e.g., 45° miter). Click Optimize Cuts to get grouped cutting patterns and color-coded visual bars.',
+          art_logic_h3: 'Optimization Algorithm (FFD, Kerf & End Trim)',
+          art_logic_p: 'This tool uses the fast First-Fit Decreasing (FFD) algorithm directly in client-side Vanilla JavaScript. It subtracts end trim from each stock bar to determine usable length and accounts for blade kerf between cuts. Zero data leaves your device.',
+          art_faq_h3: 'Frequently Asked Questions (FAQ)',
+          faq_q1: 'Q. Does it work on smartphones (iPhone / Android) on the job site?',
+          faq_a1: 'Yes. All calculations and LocalStorage presets run entirely in your browser, so it works smoothly on mobile and desktop.',
+          faq_q2: 'Q. Can I set kerf (blade width) to 0?',
+          faq_a2: 'Yes. For cables, moldings, or zero-kerf cuts, simply enter 0 for kerf and end trim.',
+          faq_q3: 'Q. Are ads hidden when printing the cutting sheet?',
+          faq_a3: 'Yes. Clicking Print / Save PDF Sheet automatically hides ads, menus, and input fields to produce a clean workshop instruction sheet.',
+          faq_q4: 'Q. Is my project data uploaded to any server?',
+          faq_a4: 'No. Everything stays strictly inside your browser using LocalStorage.',
+          bookmark_hint: '💡 Bookmark this page or add it to your home screen for quick job-site access next time.',
+          privacy_link: 'Privacy Policy & Disclaimer',
+          footer_disclaimer: '* Calculations are estimates only and accuracy or optimality is not guaranteed.',
+          msg_err_no_stock: 'Please enter a valid Stock 1 length.',
+          msg_err_no_parts: 'Please enter at least one valid part (length and qty > 0).',
+          msg_err_too_long: 'The following parts exceed the usable stock length after trim:',
+          msg_err_trim_too_big: 'End trim must be smaller than the stock length.',
+          msg_preset_saved: 'Preset saved to browser storage.',
+          msg_preset_need_name: 'Please enter a preset name.',
+          msg_preset_loaded: 'Preset loaded.',
+          msg_preset_deleted: 'Preset deleted.',
+          msg_sample_loaded: 'Sample data loaded.',
+          msg_copied: 'Cut & order list copied to clipboard.',
+          msg_share_copied: 'Share message and URL copied.',
+          share_text: 'Free online 1D linear cut list calculator & waste optimizer! Supports kerf, end trim, existing offcuts, and cost comparison with no signup.',
+          lbl_pattern: 'Pattern',
+          lbl_new_stock: 'New Stock',
+          lbl_existing_stock: 'Existing Offcut',
+          lbl_pcs: 'pcs',
+          lbl_waste_rem: 'Leftover',
+          lbl_used_sum: 'Used',
+          lbl_breakdown_new: 'New',
+          lbl_breakdown_ex: 'Offcut',
+          lbl_waste_cost: 'Waste Cost',
+          lbl_no_price: 'No price set',
+          lbl_compare_stock: 'Compared Stock 1 and Stock 2 to automatically pick the lower-cost / lower-waste option.',
+          lbl_preset_empty: 'No saved presets yet.',
+          lbl_no_reusable: 'No leftover offcuts meet the reusable threshold.'
+        },
+        zh: {
+          page_title: '定尺下料与余料损耗计算器 v2 | 免费免注册一维切割优化工具',
+          app_title: '定尺下料与余料损耗计算器 v2',
+          app_subtitle: '适用于木材、管材、角钢、电缆的一维定尺切割优化与余料损耗计算工具，纯浏览器本地运行，免费免注册。',
+          print_title: '现场下料单（定尺切割优化结果）',
+          btn_sample: '加载示例',
+          btn_share_short: '分享',
+          btn_share_full: '将此工具分享给有需要的同事',
+          undo_msg: '已清空输入内容。',
+          btn_undo: '撤销',
+          sec_stock_title: '1. 定尺原材料与切割参数',
+          stock1_heading: '定尺1（基本・必填）',
+          stock2_heading: '定尺2（选填・成本对比）',
+          lbl_length: '长度',
+          lbl_price_opt: '单价（选填）',
+          ph_stock1_len: '例: 3000',
+          ph_stock1_price: '例: 100',
+          ph_stock2_len: '例: 4000',
+          ph_stock2_price: '例: 125',
+          lbl_unit: '单位',
+          opt_unit_none: '无',
+          lbl_kerf: '锯缝/切口宽度',
+          hint_allow_zero: '可输入0',
+          lbl_trim: '端部修边（去头）',
+          hint_trim: '有效长度＝定尺−修边',
+          lbl_reusable_min: '可用余料最小长度（选填）',
+          ph_reusable_min: '例: 500',
+          hint_reusable: '自动提取≥此长度的余料',
+          frac_guide_title: '分数转小数速查表',
+          sec_offcut_title: '2. 现有余料库存（优先使用・选填）',
+          sec_offcut_desc: '录入已有余料后，系统将优先消耗库存余料，再计算需新购的定尺数量。',
+          col_length: '长度',
+          col_qty: '数量',
+          col_label: '标签/备注（选填）',
+          btn_add_offcut: '＋ 添加现有余料',
+          sec_parts_title: '3. 需切割零件清单',
+          btn_add_part: '＋ 添加零件行',
+          ph_part_len: '长度',
+          ph_part_qty: '数量',
+          ph_part_label: '例: 立柱 / 两端45°',
+          ph_offcut_len: '余料长度',
+          btn_calculate: '✂️ 开始优化下料计算',
+          btn_clear: '清空输入',
+          sec_preset_title: '常用方案保存（本地浏览器）',
+          ph_preset_name: '例: 货架木料套料',
+          btn_save_preset: '保存当前设置',
+          sec_result_title: '计算结果与切割方案',
+          kpi_stocks: '最少需用根数',
+          kpi_util: '材料利用率',
+          kpi_waste: '余料损耗率',
+          kpi_cost: '总材料费 / 损耗金额',
+          leg_part: '零件',
+          leg_trim: '修边',
+          leg_kerf: '切口',
+          leg_reusable: '可用余料',
+          leg_waste: '废料',
+          bar_tap_hint: '※点击色条可查看明细；左侧勾选框可标记已完成切割的方案。',
+          reusable_title: '可再利用余料清单',
+          btn_copy: '📋 复制采购与下料文本',
+          btn_print: '🖨️ 打印 / 导出PDF下料单',
+          disclaimer_title: '【免责声明】',
+          disclaimer_body: '本工具计算的切割方案、数量、金额与余料仅供参考，不保证绝对最优解或施工精度。下单与切割前请务必核对实物尺寸，因使用本工具产生的任何损失由用户自行承担。',
+          art_h2: '一维定尺切割优化与降耗指南',
+          art_p1: '在木工、管道、钢结构与电气施工中，合理安排定尺下料能大幅降低废料成本。本工具无需注册即可在线计算锯缝、修边与余料损耗。',
+          art_how_h3: '使用步骤',
+          art_how_1: '输入定尺1长度和可选单价；填写定尺2可自动对比两种规格的成本。',
+          art_how_2: '选择单位、锯缝厚度、端部修边和可用余料阈值。',
+          art_how_3: '如有库存余料，可在第2栏优先录入。',
+          art_how_4: '添加所需零件后点击计算，即可生成分组方案和可视化条形图。',
+          art_logic_h3: '计算算法说明',
+          art_logic_p: '采用高效的FFD（首次适应递减）算法，在本地浏览器内即时完成排版，不上传任何数据。',
+          art_faq_h3: '常见问题（FAQ）',
+          faq_q1: 'Q. 手机端可以使用吗？',
+          faq_a1: '可以，完美适配iPhone与Android浏览器。',
+          faq_q2: 'Q. 锯缝可以设为0吗？',
+          faq_a2: '可以，电缆或无损耗切割可输入0。',
+          faq_q3: 'Q. 打印时会隐藏广告吗？',
+          faq_a3: '是的，打印模式下自动隐藏广告与无关按钮。',
+          faq_q4: 'Q. 数据会上传服务器吗？',
+          faq_a4: '不会，所有数据仅保存在浏览器LocalStorage中。',
+          bookmark_hint: '💡 建议收藏本页或添加到手机主屏幕，方便现场随时打开。',
+          privacy_link: '隐私政策与免责声明',
+          footer_disclaimer: '※本工具计算结果仅供参考。',
+          msg_err_no_stock: '请输入有效的定尺1长度。',
+          msg_err_no_parts: '请至少输入一个有效零件。',
+          msg_err_too_long: '以下零件超过可用定尺长度：',
+          msg_err_trim_too_big: '端部修边必须小于定尺长度。',
+          msg_preset_saved: '方案已保存至浏览器。',
+          msg_preset_need_name: '请输入方案名称。',
+          msg_preset_loaded: '已加载方案。',
+          msg_preset_deleted: '已删除方案。',
+          msg_sample_loaded: '已加载示例数据。',
+          msg_copied: '已复制下料文本。',
+          msg_share_copied: '已复制分享内容与链接。',
+          share_text: '免费免注册的一维定尺切割优化与余料损耗计算器！支持锯缝、修边与库存余料优先使用。',
+          lbl_pattern: '方案',
+          lbl_new_stock: '新料',
+          lbl_existing_stock: '库存余料',
+          lbl_pcs: '根',
+          lbl_waste_rem: '剩余余料',
+          lbl_used_sum: '已用',
+          lbl_breakdown_new: '新料',
+          lbl_breakdown_ex: '余料',
+          lbl_waste_cost: '损耗金额',
+          lbl_no_price: '未填单价',
+          lbl_compare_stock: '已自动对比定尺1与定尺2并优选更低成本/损耗方案。',
+          lbl_preset_empty: '暂无保存方案。',
+          lbl_no_reusable: '无符合条件的可用余料。'
+        },
+        ko: {
+          page_title: '정척 절단 및 자투리 손실 계산기 v2 | 무료 1D 커팅 최적화',
+          app_title: '정척 절단 및 자투리 손실 계산기 v2',
+          app_subtitle: '목재, 파이프, 앵글, 케이블의 정척 절단 최적화와 자투리 손실을 가입 없이 브라우저에서 계산합니다.',
+          print_title: '현장 절단 지시서',
+          btn_sample: '샘플 불러오기',
+          btn_share_short: '공유',
+          btn_share_full: '이 도구를 동료에게 공유하기',
+          undo_msg: '입력 내용을 초기화했습니다.',
+          btn_undo: '되돌리기',
+          sec_stock_title: '1. 정척 자재 및 절단 조건',
+          stock1_heading: '정척 1 (기본·필수)',
+          stock2_heading: '정척 2 (선택·단가 비교)',
+          lbl_length: '길이',
+          lbl_price_opt: '단가 (선택)',
+          ph_stock1_len: '예: 3000',
+          ph_stock1_price: '예: 10000',
+          ph_stock2_len: '예: 4000',
+          ph_stock2_price: '예: 12500',
+          lbl_unit: '단위',
+          opt_unit_none: '없음',
+          lbl_kerf: '톱날 두께 (절단 여유)',
+          hint_allow_zero: '0 입력 가능',
+          lbl_trim: '끝단 절단 (트리밍)',
+          hint_trim: '유효길이=정척−트리밍',
+          lbl_reusable_min: '재사용 자투리 기준 (선택)',
+          ph_reusable_min: '예: 500',
+          hint_reusable: '이상 남은 자투리 추출',
+          frac_guide_title: '분수 → 소수 변환 가이드',
+          sec_offcut_title: '2. 보유 자투리 재고 우선 사용 (선택)',
+          sec_offcut_desc: '보유한 자투리를 입력하면 새 정척보다 먼저 사용합니다.',
+          col_length: '길이',
+          col_qty: '수량',
+          col_label: '라벨/메모 (선택)',
+          btn_add_offcut: '＋ 보유 자투리 추가',
+          sec_parts_title: '3. 필요한 부재 목록',
+          btn_add_part: '＋ 부재 행 추가',
+          ph_part_len: '길이',
+          ph_part_qty: '수량',
+          ph_part_label: '예: 기둥 / 양끝 45°',
+          ph_offcut_len: '자투리 길이',
+          btn_calculate: '✂️ 절단 최적화 계산',
+          btn_clear: '입력 초기화',
+          sec_preset_title: '자주 쓰는 패턴 저장 (브라우저)',
+          ph_preset_name: '예: 선반 자재 세트',
+          btn_save_preset: '현재 입력 저장',
+          sec_result_title: '계산 결과 및 절단 배치',
+          kpi_stocks: '최소 필요 본수',
+          kpi_util: '자재 사용률',
+          kpi_waste: '손실률',
+          kpi_cost: '총 자재비 / 손실액',
+          leg_part: '부재',
+          leg_trim: '트리밍',
+          leg_kerf: '톱날 두께',
+          leg_reusable: '재사용 자투리',
+          leg_waste: '폐기 자투리',
+          bar_tap_hint: '※막대를 누르면 상세 내역을 볼 수 있습니다. 체크박스로 완료 표시가 가능합니다.',
+          reusable_title: '재사용 가능한 자투리 목록',
+          btn_copy: '📋 발주/절단 텍스트 복사',
+          btn_print: '🖨️ 인쇄 / PDF 출력',
+          disclaimer_title: '[면책 조항]',
+          disclaimer_body: '본 도구의 계산 결과는 참고용이며 최적해나 시공 정확성을 보장하지 않습니다. 실제 발주 및 절단 전 반드시 치수를 확인하세요.',
+          art_h2: '정척 절단 및 자투리 절감 가이드',
+          art_p1: '목재, 파이프, 철강재의 절단 손실을 줄이는 무료 1D 커팅 최적화 계산기입니다.',
+          art_how_h3: '사용 방법',
+          art_how_1: '정척 길이와 선택 단가를 입력하세요.',
+          art_how_2: '단위, 톱날 두께, 트리밍을 설정하세요.',
+          art_how_3: '보유 자투리가 있으면 먼저 입력하세요.',
+          art_how_4: '부재를 입력하고 계산 버튼을 누르세요.',
+          art_logic_h3: '계산 방식',
+          art_logic_p: '브라우저 내에서 FFD 알고리즘으로 빠르게 계산하며 서버로 데이터를 전송하지 않습니다.',
+          art_faq_h3: '자주 묻는 질문 (FAQ)',
+          faq_q1: 'Q. 스마트폰에서도 쓸 수 있나요?',
+          faq_a1: '네, iPhone과 Android 모두 지원합니다.',
+          faq_q2: 'Q. 톱날 두께를 0으로 설정할 수 있나요?',
+          faq_a2: '네, 0으로 입력 가능합니다.',
+          faq_q3: 'Q. 인쇄 시 광고가 숨겨지나요?',
+          faq_a3: '네, 자동으로 깔끔한 지시서 형식으로 출력됩니다.',
+          faq_q4: 'Q. 데이터가 외부로 전송되나요?',
+          faq_a4: '아니요, 브라우저 LocalStorage에만 저장됩니다.',
+          bookmark_hint: '💡 다음에도 빠르게 열 수 있도록 북마크나 홈 화면에 추가해 보세요.',
+          privacy_link: '개인정보처리방침 및 면책',
+          footer_disclaimer: '※계산 결과는 참고용입니다.',
+          msg_err_no_stock: '정척 1 길이를 올바르게 입력하세요.',
+          msg_err_no_parts: '부재를 1개 이상 입력하세요.',
+          msg_err_too_long: '다음 부재는 유효 정척 길이를 초과합니다:',
+          msg_err_trim_too_big: '트리밍은 정척 길이보다 작아야 합니다.',
+          msg_preset_saved: '패턴을 저장했습니다.',
+          msg_preset_need_name: '패턴 이름을 입력하세요.',
+          msg_preset_loaded: '패턴을 불러왔습니다.',
+          msg_preset_deleted: '패턴을 삭제했습니다.',
+          msg_sample_loaded: '샘플 데이터를 불러왔습니다.',
+          msg_copied: '텍스트를 복사했습니다.',
+          msg_share_copied: '공유 문구와 URL을 복사했습니다.',
+          share_text: '무료 1D 정척 절단 및 자투리 손실 계산기! 톱날 두께와 보유 자투리 우선 사용을 지원합니다.',
+          lbl_pattern: '패턴',
+          lbl_new_stock: '신규',
+          lbl_existing_stock: '보유 자투리',
+          lbl_pcs: '본',
+          lbl_waste_rem: '남은 자투리',
+          lbl_used_sum: '사용',
+          lbl_breakdown_new: '신규',
+          lbl_breakdown_ex: '재고',
+          lbl_waste_cost: '손실액',
+          lbl_no_price: '단가 미입력',
+          lbl_compare_stock: '정척 1과 2를 비교하여 더 유리한 조합을 자동 선택했습니다.',
+          lbl_preset_empty: '저장된 패턴이 없습니다.',
+          lbl_no_reusable: '기준 길이 이상의 자투리가 없습니다.'
+        },
+        es: {
+          page_title: 'Calculadora de Corte Lineal y Desperdicio v2 | Gratis Online',
+          app_title: 'Calculadora de Corte Lineal v2',
+          app_subtitle: 'Optimizador 1D gratuito para madera, tubos y perfiles con corte de sierra (kerf), despunte y retales existentes. Sin registro.',
+          print_title: 'Hoja de Corte para Taller',
+          btn_sample: 'Cargar ejemplo',
+          btn_share_short: 'Compartir',
+          btn_share_full: 'Compartir esta herramienta',
+          undo_msg: 'Entradas borradas.',
+          btn_undo: 'Deshacer',
+          sec_stock_title: '1. Largo de Material y Ajustes',
+          stock1_heading: 'Material 1 (Principal)',
+          stock2_heading: 'Material 2 (Opcional / Comparar)',
+          lbl_length: 'Largo',
+          lbl_price_opt: 'Precio unit. (Opc.)',
+          ph_stock1_len: 'ej. 3000',
+          ph_stock1_price: 'ej. 25',
+          ph_stock2_len: 'ej. 4000',
+          ph_stock2_price: 'ej. 32',
+          lbl_unit: 'Unidad',
+          opt_unit_none: 'Ninguna',
+          lbl_kerf: 'Grosor de corte (Kerf)',
+          hint_allow_zero: 'Se permite 0',
+          lbl_trim: 'Despunte inicial',
+          hint_trim: 'Útil = Largo − Despunte',
+          lbl_reusable_min: 'Retal reutilizable mín.',
+          ph_reusable_min: 'ej. 500',
+          hint_reusable: 'Extraer sobrantes ≥ valor',
+          frac_guide_title: 'Guía rápida fracción → decimal',
+          sec_offcut_title: '2. Retales existentes (Uso prioritario)',
+          sec_offcut_desc: 'Se usarán antes de comprar barras nuevas.',
+          col_length: 'Largo',
+          col_qty: 'Cant.',
+          col_label: 'Etiqueta / Nota',
+          btn_add_offcut: '+ Añadir retal',
+          sec_parts_title: '3. Lista de piezas',
+          btn_add_part: '+ Añadir pieza',
+          ph_part_len: 'Largo',
+          ph_part_qty: 'Cant.',
+          ph_part_label: 'ej. Pata / 45°',
+          ph_offcut_len: 'Largo retal',
+          btn_calculate: '✂️ Optimizar cortes',
+          btn_clear: 'Limpiar todo',
+          sec_preset_title: 'Patrones guardados (Navegador)',
+          ph_preset_name: 'ej. Estantería 2x4',
+          btn_save_preset: 'Guardar actual',
+          sec_result_title: 'Resultados y Patrones de Corte',
+          kpi_stocks: 'Barras necesarias',
+          kpi_util: 'Aprovechamiento',
+          kpi_waste: 'Desperdicio',
+          kpi_cost: 'Costo total / Pérdida',
+          leg_part: 'Pieza',
+          leg_trim: 'Despunte',
+          leg_kerf: 'Kerf',
+          leg_reusable: 'Reutilizable',
+          leg_waste: 'Desperdicio',
+          bar_tap_hint: '* Toca cada barra para ver detalles. Usa la casilla para marcar cortes hechos.',
+          reusable_title: 'Retales reutilizables',
+          btn_copy: '📋 Copiar lista',
+          btn_print: '🖨️ Imprimir / PDF',
+          disclaimer_title: '[Aviso legal]',
+          disclaimer_body: 'Los resultados son estimaciones. Verifique siempre las medidas reales antes de comprar o cortar.',
+          art_h2: 'Guía de optimización de corte lineal',
+          art_p1: 'Optimice cortes de madera, tubos y acero gratis y sin registro directamente en su navegador.',
+          art_how_h3: 'Cómo usar',
+          art_how_1: 'Ingrese el largo del material y precio opcional.',
+          art_how_2: 'Configure unidad, kerf y despunte.',
+          art_how_3: 'Agregue retales existentes si los tiene.',
+          art_how_4: 'Ingrese sus piezas y presione Optimizar cortes.',
+          art_logic_h3: 'Algoritmo FFD',
+          art_logic_p: 'Usa el algoritmo First-Fit Decreasing localmente en su navegador.',
+          art_faq_h3: 'Preguntas frecuentes (FAQ)',
+          faq_q1: 'Q. ¿Funciona en móviles?',
+          faq_a1: 'Sí, en iPhone y Android.',
+          faq_q2: 'Q. ¿Se puede poner kerf 0?',
+          faq_a2: 'Sí.',
+          faq_q3: 'Q. ¿Se ocultan los anuncios al imprimir?',
+          faq_a3: 'Sí, automáticamente.',
+          faq_q4: 'Q. ¿Se envían datos al servidor?',
+          faq_a4: 'No, todo queda en LocalStorage.',
+          bookmark_hint: '💡 Guarda esta página en marcadores para acceso rápido.',
+          privacy_link: 'Privacidad y aviso legal',
+          footer_disclaimer: '* Resultados orientativos.',
+          msg_err_no_stock: 'Ingrese un largo válido para Material 1.',
+          msg_err_no_parts: 'Ingrese al menos una pieza válida.',
+          msg_err_too_long: 'Piezas mayores que el largo útil:',
+          msg_err_trim_too_big: 'El despunte debe ser menor que el largo.',
+          msg_preset_saved: 'Patrón guardado.',
+          msg_preset_need_name: 'Ingrese un nombre.',
+          msg_preset_loaded: 'Patrón cargado.',
+          msg_preset_deleted: 'Patrón eliminado.',
+          msg_sample_loaded: 'Ejemplo cargado.',
+          msg_copied: 'Lista copiada.',
+          msg_share_copied: 'Enlace copiado.',
+          share_text: 'Calculadora gratuita de corte lineal 1D con kerf y cálculo de desperdicio.',
+          lbl_pattern: 'Patrón',
+          lbl_new_stock: 'Nuevo',
+          lbl_existing_stock: 'Retal',
+          lbl_pcs: 'pzas',
+          lbl_waste_rem: 'Sobrante',
+          lbl_used_sum: 'Usado',
+          lbl_breakdown_new: 'Nuevo',
+          lbl_breakdown_ex: 'Retal',
+          lbl_waste_cost: 'Costo desp.',
+          lbl_no_price: 'Sin precio',
+          lbl_compare_stock: 'Comparación automática entre Material 1 y 2.',
+          lbl_preset_empty: 'No hay patrones guardados.',
+          lbl_no_reusable: 'No hay retales reutilizables.'
+        },
+        pt: {
+          page_title: 'Calculadora de Corte Linear e Perdas v2 | Grátis Online',
+          app_title: 'Calculadora de Corte Linear v2',
+          app_subtitle: 'Otimizador 1D gratuito para madeira, tubos e perfis com kerf, refilo e sobras em estoque. Sem cadastro.',
+          print_title: 'Plano de Corte',
+          btn_sample: 'Carregar exemplo',
+          btn_share_short: 'Compartilhar',
+          btn_share_full: 'Compartilhar esta ferramenta',
+          undo_msg: 'Dados limpos.',
+          btn_undo: 'Desfazer',
+          sec_stock_title: '1. Barras e Configurações de Corte',
+          stock1_heading: 'Barra 1 (Principal)',
+          stock2_heading: 'Barra 2 (Opcional / Comparar)',
+          lbl_length: 'Comprimento',
+          lbl_price_opt: 'Preço unit. (Opc.)',
+          ph_stock1_len: 'ex. 3000',
+          ph_stock1_price: 'ex. 25',
+          ph_stock2_len: 'ex. 4000',
+          ph_stock2_price: 'ex. 32',
+          lbl_unit: 'Unidade',
+          opt_unit_none: 'Nenhuma',
+          lbl_kerf: 'Espessura do corte (Kerf)',
+          hint_allow_zero: 'Permite 0',
+          lbl_trim: 'Refilo de ponta',
+          hint_trim: 'Útil = Barra − Refilo',
+          lbl_reusable_min: 'Sobra reutilizável mín.',
+          ph_reusable_min: 'ex. 500',
+          hint_reusable: 'Extrair sobras ≥ valor',
+          frac_guide_title: 'Guia fração → decimal',
+          sec_offcut_title: '2. Sobras em estoque (Prioridade)',
+          sec_offcut_desc: 'Serão usadas antes de comprar novas barras.',
+          col_length: 'Comprimento',
+          col_qty: 'Qtd.',
+          col_label: 'Nota / Etiqueta',
+          btn_add_offcut: '+ Adicionar sobra',
+          sec_parts_title: '3. Lista de peças',
+          btn_add_part: '+ Adicionar peça',
+          ph_part_len: 'Compr.',
+          ph_part_qty: 'Qtd.',
+          ph_part_label: 'ex. Pé / 45°',
+          ph_offcut_len: 'Compr. sobra',
+          btn_calculate: '✂️ Otimizar cortes',
+          btn_clear: 'Limpar tudo',
+          sec_preset_title: 'Padrões salvos (Navegador)',
+          ph_preset_name: 'ex. Prateleira',
+          btn_save_preset: 'Salvar atual',
+          sec_result_title: 'Resultados e Plano de Corte',
+          kpi_stocks: 'Barras necessárias',
+          kpi_util: 'Aproveitamento',
+          kpi_waste: 'Perda (%)',
+          kpi_cost: 'Custo total / Perda',
+          leg_part: 'Peça',
+          leg_trim: 'Refilo',
+          leg_kerf: 'Kerf',
+          leg_reusable: 'Reutilizável',
+          leg_waste: 'Descarte',
+          bar_tap_hint: '* Toque nas barras para detalhes.',
+          reusable_title: 'Sobras reutilizáveis',
+          btn_copy: '📋 Copiar lista',
+          btn_print: '🖨️ Imprimir / PDF',
+          disclaimer_title: '[Aviso legal]',
+          disclaimer_body: 'Os resultados são estimativas. Confira as medidas reais antes de cortar.',
+          art_h2: 'Guia de corte linear 1D',
+          art_p1: 'Calcule cortes e perdas de madeira, tubos e ferro no navegador.',
+          art_how_h3: 'Como usar',
+          art_how_1: 'Informe a barra e preço opcional.',
+          art_how_2: 'Defina unidade, kerf e refilo.',
+          art_how_3: 'Adicione sobras existentes.',
+          art_how_4: 'Liste as peças e otimize.',
+          art_logic_h3: 'Algoritmo FFD',
+          art_logic_p: 'Processamento local no navegador via FFD.',
+          art_faq_h3: 'FAQ',
+          faq_q1: 'Q. Funciona no celular?',
+          faq_a1: 'Sim, iPhone e Android.',
+          faq_q2: 'Q. Kerf pode ser 0?',
+          faq_a2: 'Sim.',
+          faq_q3: 'Q. Oculta anúncios na impressão?',
+          faq_a3: 'Sim.',
+          faq_q4: 'Q. Envia dados ao servidor?',
+          faq_a4: 'Não, fica apenas no LocalStorage.',
+          bookmark_hint: '💡 Salve nos favoritos para acesso rápido.',
+          privacy_link: 'Privacidade e aviso legal',
+          footer_disclaimer: '* Resultados apenas estimados.',
+          msg_err_no_stock: 'Informe um comprimento válido para Barra 1.',
+          msg_err_no_parts: 'Informe ao menos uma peça válida.',
+          msg_err_too_long: 'Peças maiores que o comprimento útil:',
+          msg_err_trim_too_big: 'Refilo deve ser menor que a barra.',
+          msg_preset_saved: 'Padrão salvo.',
+          msg_preset_need_name: 'Informe um nome.',
+          msg_preset_loaded: 'Padrão carregado.',
+          msg_preset_deleted: 'Padrão excluído.',
+          msg_sample_loaded: 'Exemplo carregado.',
+          msg_copied: 'Lista copiada.',
+          msg_share_copied: 'Link copiado.',
+          share_text: 'Calculadora gratuita de corte linear 1D com kerf e controle de perdas.',
+          lbl_pattern: 'Padrão',
+          lbl_new_stock: 'Nova',
+          lbl_existing_stock: 'Sobra',
+          lbl_pcs: 'pçs',
+          lbl_waste_rem: 'Sobra',
+          lbl_used_sum: 'Usado',
+          lbl_breakdown_new: 'Nova',
+          lbl_breakdown_ex: 'Sobra',
+          lbl_waste_cost: 'Custo perda',
+          lbl_no_price: 'Sem preço',
+          lbl_compare_stock: 'Comparação automática entre Barra 1 e 2.',
+          lbl_preset_empty: 'Nenhum padrão salvo.',
+          lbl_no_reusable: 'Nenhuma sobra reutilizável.'
+        },
+        fr: {
+          page_title: 'Calculateur de Coupe Linéaire et Chutes v2 | Gratuit',
+          app_title: 'Calculateur de Coupe Linéaire v2',
+          app_subtitle: 'Optimiseur 1D gratuit pour bois, tubes et profilés avec trait de scie, éboute et chutes en stock. Sans inscription.',
+          print_title: 'Fiche de Débit Atelier',
+          btn_sample: 'Exemple',
+          btn_share_short: 'Partager',
+          btn_share_full: 'Partager cet outil',
+          undo_msg: 'Champs effacés.',
+          btn_undo: 'Annuler',
+          sec_stock_title: '1. Longueur de Stock et Paramètres',
+          stock1_heading: 'Stock 1 (Principal)',
+          stock2_heading: 'Stock 2 (Optionnel)',
+          lbl_length: 'Longueur',
+          lbl_price_opt: 'Prix unit. (Opt.)',
+          ph_stock1_len: 'ex. 3000',
+          ph_stock1_price: 'ex. 25',
+          ph_stock2_len: 'ex. 4000',
+          ph_stock2_price: 'ex. 32',
+          lbl_unit: 'Unité',
+          opt_unit_none: 'Aucune',
+          lbl_kerf: 'Trait de scie',
+          hint_allow_zero: '0 autorisé',
+          lbl_trim: 'Éboute (bout)',
+          hint_trim: 'Utile = Stock − Éboute',
+          lbl_reusable_min: 'Chute réutilisable min.',
+          ph_reusable_min: 'ex. 500',
+          hint_reusable: 'Extraire chutes ≥ valeur',
+          frac_guide_title: 'Guide fraction → décimal',
+          sec_offcut_title: '2. Chutes existantes (Priorité)',
+          sec_offcut_desc: 'Utilisées avant d’acheter du neuf.',
+          col_length: 'Longueur',
+          col_qty: 'Qté',
+          col_label: 'Note',
+          btn_add_offcut: '+ Ajouter chute',
+          sec_parts_title: '3. Liste des pièces',
+          btn_add_part: '+ Ajouter pièce',
+          ph_part_len: 'Long.',
+          ph_part_qty: 'Qté',
+          ph_part_label: 'ex. Pied / 45°',
+          ph_offcut_len: 'Long. chute',
+          btn_calculate: '✂️ Optimiser',
+          btn_clear: 'Tout effacer',
+          sec_preset_title: 'Modèles sauvegardés',
+          ph_preset_name: 'ex. Étagère',
+          btn_save_preset: 'Sauvegarder',
+          sec_result_title: 'Résultats et Plans de Coupe',
+          kpi_stocks: 'Barres nécessaires',
+          kpi_util: 'Rendement',
+          kpi_waste: 'Pertes (%)',
+          kpi_cost: 'Coût total / Perte',
+          leg_part: 'Pièce',
+          leg_trim: 'Éboute',
+          leg_kerf: 'Trait',
+          leg_reusable: 'Réutilisable',
+          leg_waste: 'Rebut',
+          bar_tap_hint: '* Touchez une barre pour les détails.',
+          reusable_title: 'Chutes réutilisables',
+          btn_copy: '📋 Copier la liste',
+          btn_print: '🖨️ Imprimer / PDF',
+          disclaimer_title: '[Avertissement]',
+          disclaimer_body: 'Les calculs sont indicatifs. Vérifiez toujours vos mesures avant de couper.',
+          art_h2: 'Guide de débit linéaire 1D',
+          art_p1: 'Optimisez vos coupes de bois, tubes et acier sans inscription.',
+          art_how_h3: 'Mode d’emploi',
+          art_how_1: 'Entrez la longueur du stock.',
+          art_how_2: 'Réglez l’unité et le trait de scie.',
+          art_how_3: 'Ajoutez vos chutes existantes.',
+          art_how_4: 'Ajoutez vos pièces et optimisez.',
+          art_logic_h3: 'Algorithme FFD',
+          art_logic_p: 'Calcul local dans le navigateur.',
+          art_faq_h3: 'FAQ',
+          faq_q1: 'Q. Compatible mobile ?',
+          faq_a1: 'Oui, iPhone et Android.',
+          faq_q2: 'Q. Trait de scie à 0 possible ?',
+          faq_a2: 'Oui.',
+          faq_q3: 'Q. Publicités masquées à l’impression ?',
+          faq_a3: 'Oui.',
+          faq_q4: 'Q. Données envoyées sur serveur ?',
+          faq_a4: 'Non, LocalStorage uniquement.',
+          bookmark_hint: '💡 Ajoutez cette page à vos favoris.',
+          privacy_link: 'Confidentialité & mentions',
+          footer_disclaimer: '* Résultats indicatifs uniquement.',
+          msg_err_no_stock: 'Entrez une longueur valide pour Stock 1.',
+          msg_err_no_parts: 'Entrez au moins une pièce valide.',
+          msg_err_too_long: 'Pièces trop longues :',
+          msg_err_trim_too_big: 'L’éboute doit être inférieure au stock.',
+          msg_preset_saved: 'Modèle sauvegardé.',
+          msg_preset_need_name: 'Entrez un nom.',
+          msg_preset_loaded: 'Modèle chargé.',
+          msg_preset_deleted: 'Modèle supprimé.',
+          msg_sample_loaded: 'Exemple chargé.',
+          msg_copied: 'Liste copiée.',
+          msg_share_copied: 'Lien copié.',
+          share_text: 'Calculateur gratuit de coupe linéaire 1D avec trait de scie et chutes.',
+          lbl_pattern: 'Plan',
+          lbl_new_stock: 'Neuf',
+          lbl_existing_stock: 'Chute',
+          lbl_pcs: 'pcs',
+          lbl_waste_rem: 'Reste',
+          lbl_used_sum: 'Utilisé',
+          lbl_breakdown_new: 'Neuf',
+          lbl_breakdown_ex: 'Chute',
+          lbl_waste_cost: 'Coût rebut',
+          lbl_no_price: 'Sans prix',
+          lbl_compare_stock: 'Comparaison automatique Stock 1 / Stock 2.',
+          lbl_preset_empty: 'Aucun modèle sauvegardé.',
+          lbl_no_reusable: 'Aucune chute réutilisable.'
+        },
+        de: {
+          page_title: 'Zuschnittrechner 1D & Verschnitt-Optimierer v2 | Kostenlos',
+          app_title: 'Zuschnittrechner 1D v2',
+          app_subtitle: 'Kostenloser linearer Zuschnittoptimierer für Holz, Rohre und Profile mit Sägeblattbreite, Anschnitt und Reststücken.',
+          print_title: 'Schnittplan Werkstatt',
+          btn_sample: 'Beispiel laden',
+          btn_share_short: 'Teilen',
+          btn_share_full: 'Dieses Tool teilen',
+          undo_msg: 'Eingaben gelöscht.',
+          btn_undo: 'Rückgängig',
+          sec_stock_title: '1. Rohmaterial & Schnittparameter',
+          stock1_heading: 'Länge 1 (Basis)',
+          stock2_heading: 'Länge 2 (Optional)',
+          lbl_length: 'Länge',
+          lbl_price_opt: 'Stückpreis (Opt.)',
+          ph_stock1_len: 'z.B. 3000',
+          ph_stock1_price: 'z.B. 25',
+          ph_stock2_len: 'z.B. 4000',
+          ph_stock2_price: 'z.B. 32',
+          lbl_unit: 'Einheit',
+          opt_unit_none: 'Keine',
+          lbl_kerf: 'Sägeblattbreite (Kerf)',
+          hint_allow_zero: '0 möglich',
+          lbl_trim: 'Anschnitt / Besäumung',
+          hint_trim: 'Nutzlänge = Länge − Anschnitt',
+          lbl_reusable_min: 'Min. nutzbares Reststück',
+          ph_reusable_min: 'z.B. 500',
+          hint_reusable: 'Reste ≥ Wert erfassen',
+          frac_guide_title: 'Bruch → Dezimal Kurzhilfe',
+          sec_offcut_title: '2. Vorhandene Reststücke (Priorität)',
+          sec_offcut_desc: 'Werden vor neuem Rohmaterial verbraucht.',
+          col_length: 'Länge',
+          col_qty: 'Anzahl',
+          col_label: 'Notiz',
+          btn_add_offcut: '+ Reststück hinzu',
+          sec_parts_title: '3. Stückliste',
+          btn_add_part: '+ Teil hinzu',
+          ph_part_len: 'Länge',
+          ph_part_qty: 'Menge',
+          ph_part_label: 'z.B. Fuß / 45°',
+          ph_offcut_len: 'Restlänge',
+          btn_calculate: '✂️ Zuschnitt berechnen',
+          btn_clear: 'Alles löschen',
+          sec_preset_title: 'Gespeicherte Vorlagen',
+          ph_preset_name: 'z.B. Regal 2x4',
+          btn_save_preset: 'Speichern',
+          sec_result_title: 'Ergebnis & Schnittpläne',
+          kpi_stocks: 'Benötigte Stangen',
+          kpi_util: 'Ausnutzung',
+          kpi_waste: 'Verschnitt (%)',
+          kpi_cost: 'Gesamtkosten / Verschnitt',
+          leg_part: 'Teil',
+          leg_trim: 'Anschnitt',
+          leg_kerf: 'Kerf',
+          leg_reusable: 'Rest nutzbar',
+          leg_waste: 'Abfall',
+          bar_tap_hint: '* Balken antippen für Details.',
+          reusable_title: 'Wiederverwendbare Reststücke',
+          btn_copy: '📋 Liste kopieren',
+          btn_print: '🖨️ Drucken / PDF',
+          disclaimer_title: '[Haftungsausschluss]',
+          disclaimer_body: 'Alle Ergebnisse sind Richtwerte. Bitte Maße vor dem Zuschnitt prüfen.',
+          art_h2: 'Leitfaden zur 1D-Zuschnittoptimierung',
+          art_p1: 'Optimieren Sie Zuschnitte für Holz, Rohre und Stahl kostenlos im Browser.',
+          art_how_h3: 'Anleitung',
+          art_how_1: 'Rohmateriallänge eingeben.',
+          art_how_2: 'Einheit und Sägeblattbreite einstellen.',
+          art_how_3: 'Vorhandene Reststücke ergänzen.',
+          art_how_4: 'Teile eingeben und berechnen.',
+          art_logic_h3: 'FFD-Algorithmus',
+          art_logic_p: 'Läuft lokal im Browser ohne Datenübertragung.',
+          art_faq_h3: 'FAQ',
+          faq_q1: 'Q. Mobil nutzbar?',
+          faq_a1: 'Ja, iPhone und Android.',
+          faq_q2: 'Q. Sägeblattbreite 0 möglich?',
+          faq_a2: 'Ja.',
+          faq_q3: 'Q. Werbung beim Drucken ausgeblendet?',
+          faq_a3: 'Ja.',
+          faq_q4: 'Q. Werden Daten hochgeladen?',
+          faq_a4: 'Nein, nur LocalStorage.',
+          bookmark_hint: '💡 Für schnellen Zugriff als Lesezeichen speichern.',
+          privacy_link: 'Datenschutz & Haftung',
+          footer_disclaimer: '* Ergebnisse nur Richtwerte.',
+          msg_err_no_stock: 'Bitte gültige Länge 1 eingeben.',
+          msg_err_no_parts: 'Bitte mindestens ein gültiges Teil eingeben.',
+          msg_err_too_long: 'Folgende Teile sind zu lang:',
+          msg_err_trim_too_big: 'Anschnitt muss kleiner als die Länge sein.',
+          msg_preset_saved: 'Vorlage gespeichert.',
+          msg_preset_need_name: 'Bitte Namen eingeben.',
+          msg_preset_loaded: 'Vorlage geladen.',
+          msg_preset_deleted: 'Vorlage gelöscht.',
+          msg_sample_loaded: 'Beispiel geladen.',
+          msg_copied: 'Liste kopiert.',
+          msg_share_copied: 'Link kopiert.',
+          share_text: 'Kostenloser 1D-Zuschnittrechner mit Sägeblattbreite & Verschnittanalyse.',
+          lbl_pattern: 'Plan',
+          lbl_new_stock: 'Neu',
+          lbl_existing_stock: 'Rest',
+          lbl_pcs: 'Stk',
+          lbl_waste_rem: 'Rest',
+          lbl_used_sum: 'Genutzt',
+          lbl_breakdown_new: 'Neu',
+          lbl_breakdown_ex: 'Rest',
+          lbl_waste_cost: 'Verschnittkosten',
+          lbl_no_price: 'Kein Preis',
+          lbl_compare_stock: 'Automatischer Vergleich zwischen Länge 1 und 2.',
+          lbl_preset_empty: 'Keine Vorlagen gespeichert.',
+          lbl_no_reusable: 'Keine nutzbaren Reststücke.'
+        }
+      };
+// ============================================================
+      // 2. 定数・状態管理
+      // ============================================================
+      const STORAGE_KEY_INPUT = 'lcv2_last_input';
+      const STORAGE_KEY_PRESETS = 'lcv2_presets';
+      const STORAGE_KEY_LANG = 'lcv2_lang';
+
+      const PART_COLORS = [
+        '#2563eb', '#0d9488', '#7c3aed', '#ea580c', '#db2777',
+        '#0284c7', '#65a30d', '#4f46e5', '#b45309', '#be123c'
+      ];
+
+      let currentLang = 'ja';
+      let lastClearedBackup = null;
+      let lastCalcResult = null;
+      let lastInterstitialTime = 0;
+
+      // 将来アプリ版（AdMob）インタースティシャル広告用クールダウン制御フック
+      function maybeShowInterstitial(reason) {
+        const now = Date.now();
+        if (now - lastInterstitialTime < 90000) return; // 90秒クールダウン
+        lastInterstitialTime = now;
+        if (typeof window.AndroidBridge !== 'undefined' && typeof window.AndroidBridge.showInterstitial === 'function') {
+          try {
+            window.AndroidBridge.showInterstitial(reason || 'action');
+          } catch (e) {}
+        }
+      }
+
+      // DOM Helpers
+      const $ = (id) => document.getElementById(id);
+
+      function t(key) {
+        const dict = translations[currentLang] || translations.en;
+        return dict[key] !== undefined ? dict[key] : (translations.en[key] || key);
+      }
+
+      function showToast(msg) {
+        const toast = $('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2600);
+      }
+
+      function formatNum(num) {
+        if (!Number.isFinite(num)) return '0';
+        const rounded = Math.round(num * 100) / 100;
+        return rounded.toString();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ============================================================
+      // 3. 言語判定（URLパラメータ ?lang= 優先 > 保存 > AUTO）
+      // ============================================================
+      function detectInitialLang() {
+        const supported = ['ja', 'en', 'zh', 'ko', 'es', 'pt', 'fr', 'de'];
+        const params = new URLSearchParams(window.location.search);
+        const urlLang = (params.get('lang') || '').toLowerCase().slice(0, 2);
+        if (supported.includes(urlLang)) {
+          $('langSelect').value = urlLang;
+          return urlLang;
+        }
+        const saved = localStorage.getItem(STORAGE_KEY_LANG);
+        if (saved && saved !== 'auto' && supported.includes(saved)) {
+          $('langSelect').value = saved;
+          return saved;
+        }
+        $('langSelect').value = 'auto';
+        const nav = (navigator.language || 'en').toLowerCase().slice(0, 2);
+        return supported.includes(nav) ? nav : 'en';
+      }
+
+      function updateLanguage(mode) {
+        const supported = ['ja', 'en', 'zh', 'ko', 'es', 'pt', 'fr', 'de'];
+        if (mode === 'auto') {
+          const nav = (navigator.language || 'en').toLowerCase().slice(0, 2);
+          currentLang = supported.includes(nav) ? nav : 'en';
+          localStorage.setItem(STORAGE_KEY_LANG, 'auto');
+        } else {
+          currentLang = supported.includes(mode) ? mode : 'en';
+          localStorage.setItem(STORAGE_KEY_LANG, currentLang);
+        }
+
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = 'ltr';
+        document.title = t('page_title');
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          el.textContent = t(key);
+        });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          el.placeholder = t(key);
+        });
+
+        renderPresets();
+        if (lastCalcResult) {
+          renderResults(lastCalcResult);
+        }
+      }
+
+      // ============================================================
+      // 4. 入力行（手持ち端材 / パーツ）管理
+      // ============================================================
+      function bindSelectAll(inputEl) {
+        if (!inputEl) return;
+        inputEl.addEventListener('focus', function () {
+          setTimeout(() => {
+            try { this.select(); } catch (e) {}
+          }, 10);
+        });
+      }
+
+      function addOffcutRow(len = '', qty = '1') {
+        const list = $('offcutList');
+        const row = document.createElement('div');
+        row.className = 'offcut-row';
+        row.innerHTML =
+          '<input type="number" class="offcut-len" inputmode="decimal" step="any" min="0" value="' + escapeHtml(len) + '" placeholder="' + escapeHtml(t('ph_offcut_len')) + '" data-i18n-placeholder="ph_offcut_len">' +
+          '<input type="number" class="offcut-qty" inputmode="numeric" step="1" min="1" value="' + escapeHtml(qty) + '" placeholder="' + escapeHtml(t('ph_part_qty')) + '" data-i18n-placeholder="ph_part_qty">' +
+          '<button type="button" class="btn btn-danger-soft" aria-label="Remove">&times;</button>';
+
+        row.querySelector('.btn-danger-soft').addEventListener('click', () => {
+          row.remove();
+          saveCurrentInput();
+        });
+        row.querySelectorAll('input').forEach((inp) => {
+          bindSelectAll(inp);
+          inp.addEventListener('input', saveCurrentInput);
+        });
+        list.appendChild(row);
+      }
+
+      function addPartRow(len = '', qty = '1', label = '') {
+        const list = $('partsList');
+        const row = document.createElement('div');
+        row.className = 'part-row';
+        row.innerHTML =
+          '<input type="number" class="part-len" inputmode="decimal" step="any" min="0" value="' + escapeHtml(len) + '" placeholder="' + escapeHtml(t('ph_part_len')) + '" data-i18n-placeholder="ph_part_len">' +
+          '<input type="number" class="part-qty" inputmode="numeric" step="1" min="1" value="' + escapeHtml(qty) + '" placeholder="' + escapeHtml(t('ph_part_qty')) + '" data-i18n-placeholder="ph_part_qty">' +
+          '<input type="text" class="part-label part-label-input" value="' + escapeHtml(label) + '" placeholder="' + escapeHtml(t('ph_part_label')) + '" data-i18n-placeholder="ph_part_label">' +
+          '<button type="button" class="btn btn-danger-soft" aria-label="Remove">&times;</button>';
+
+        row.querySelector('.btn-danger-soft').addEventListener('click', () => {
+          row.remove();
+          saveCurrentInput();
+        });
+        row.querySelectorAll('input').forEach((inp) => {
+          if (inp.type === 'number') bindSelectAll(inp);
+          inp.addEventListener('input', saveCurrentInput);
+        });
+        list.appendChild(row);
+      }
+
+      function toggleFractionGuide() {
+        const unit = $('unitSelect').value;
+        const guide = $('fractionGuide');
+        if (unit === 'inch' || unit === 'ft') {
+          guide.classList.add('visible');
+        } else {
+          guide.classList.remove('visible');
+        }
+      }
+
+      // ============================================================
+      // 5. 入力データの取得・保存・復元
+      // ============================================================
+      function readFormState() {
+        const offcuts = [];
+        document.querySelectorAll('#offcutList .offcut-row').forEach((row) => {
+          offcuts.push({
+            len: row.querySelector('.offcut-len').value,
+            qty: row.querySelector('.offcut-qty').value
+          });
+        });
+
+        const parts = [];
+        document.querySelectorAll('#partsList .part-row').forEach((row) => {
+          parts.push({
+            len: row.querySelector('.part-len').value,
+            qty: row.querySelector('.part-qty').value,
+            label: row.querySelector('.part-label').value
+          });
+        });
+
+        return {
+          stock1Len: $('stock1Len').value,
+          stock1Price: $('stock1Price').value,
+          stock2Len: $('stock2Len').value,
+          stock2Price: $('stock2Price').value,
+          unit: $('unitSelect').value,
+          kerf: $('kerfInput').value,
+          trim: $('trimInput').value,
+          reusableMin: $('reusableMinInput').value,
+          offcuts,
+          parts
+        };
+      }
+
+      function applyFormState(state) {
+        if (!state) return;
+        $('stock1Len').value = state.stock1Len !== undefined ? state.stock1Len : '';
+        $('stock1Price').value = state.stock1Price !== undefined ? state.stock1Price : '';
+        $('stock2Len').value = state.stock2Len !== undefined ? state.stock2Len : '';
+        $('stock2Price').value = state.stock2Price !== undefined ? state.stock2Price : '';
+        $('unitSelect').value = state.unit !== undefined ? state.unit : 'mm';
+        $('kerfInput').value = state.kerf !== undefined ? state.kerf : '3';
+        $('trimInput').value = state.trim !== undefined ? state.trim : '0';
+        $('reusableMinInput').value = state.reusableMin !== undefined ? state.reusableMin : '';
+
+        $('offcutList').innerHTML = '';
+        if (Array.isArray(state.offcuts) && state.offcuts.length > 0) {
+          state.offcuts.forEach((o) => addOffcutRow(o.len, o.qty));
+        }
+
+        $('partsList').innerHTML = '';
+        if (Array.isArray(state.parts) && state.parts.length > 0) {
+          state.parts.forEach((p) => addPartRow(p.len, p.qty, p.label));
+        } else {
+          addPartRow('', '1', '');
+        }
+
+        toggleFractionGuide();
+        saveCurrentInput();
+      }
+
+      function saveCurrentInput() {
+        try {
+          localStorage.setItem(STORAGE_KEY_INPUT, JSON.stringify(readFormState()));
+        } catch (e) {}
+      }
+
+      function loadSampleData() {
+        applyFormState({
+          stock1Len: '3000',
+          stock1Price: '1000',
+          stock2Len: '4000',
+          stock2Price: '1250',
+          unit: 'mm',
+          kerf: '3',
+          trim: '20',
+          reusableMin: '500',
+          offcuts: [
+            { len: '1600', qty: '1' }
+          ],
+          parts: [
+            { len: '1200', qty: '4', label: 'A / 主柱' },
+            { len: '850', qty: '3', label: 'B / 横桟' },
+            { len: '600', qty: '4', label: 'C / 棚受 45°' }
+          ]
+        });
+        $('errorBox').classList.remove('visible');
+        showToast(t('msg_sample_loaded'));
+      }
+
+      // ============================================================
+      // 6. 1Dカット最適化アルゴリズム（FFD法 ＋ 手持ち端材優先消費 ＋ 定尺比較）
+      // ============================================================
+      function runFFDPack(partsExpanded, existingOffcuts, stockOption, kerf, trim) {
+        const bins = [];
+        // 1. 手持ち端材を長い順に用意（トリミングしろは原則0扱い＝既存在庫はそのまま利用）
+        const availableOffcuts = existingOffcuts
+          .slice()
+          .sort((a, b) => b.length - a.length);
+
+        const unplaced = [];
+        const sortedParts = partsExpanded.slice().sort((a, b) => b.len - a.len);
+
+        function canFit(bin, partLen) {
+          const needed = bin.cuts.length === 0 ? partLen : partLen + kerf;
+          return bin.remaining >= needed - 1e-9;
+        }
+
+        function placePart(bin, part) {
+          const needed = bin.cuts.length === 0 ? part.len : part.len + kerf;
+          bin.cuts.push(part);
+          bin.remaining = Math.max(0, bin.remaining - needed);
+          if (bin.cuts.length > 1) {
+            bin.kerfTotal += kerf;
+          }
+          bin.usedLen += part.len;
+        }
+
+        for (const part of sortedParts) {
+          // 既に開いた手持ち端材 → 既に開いた新品 → 未使用の手持ち端材 → 新しい新品
+          let targetBin = null;
+          let bestRemaining = Infinity;
+
+          for (const bin of bins) {
+            if (canFit(bin, part.len) && bin.remaining < bestRemaining) {
+              bestRemaining = bin.remaining;
+              targetBin = bin;
+            }
+          }
+
+          if (targetBin) {
+            placePart(targetBin, part);
+            continue;
+          }
+
+          // 未使用の手持ち端材から合う最小のものを優先
+          let bestOffIdx = -1;
+          let bestOffLen = Infinity;
+          for (let i = 0; i < availableOffcuts.length; i++) {
+            const ol = availableOffcuts[i].length;
+            if (ol >= part.len - 1e-9 && ol < bestOffLen) {
+              bestOffLen = ol;
+              bestOffIdx = i;
+            }
+          }
+
+          if (bestOffIdx !== -1) {
+            const picked = availableOffcuts.splice(bestOffIdx, 1)[0];
+            const newBin = {
+              isExisting: true,
+              rawLen: picked.length,
+              trim: 0,
+              usableLen: picked.length,
+              price: 0,
+              cuts: [],
+              usedLen: 0,
+              kerfTotal: 0,
+              remaining: picked.length
+            };
+            placePart(newBin, part);
+            bins.push(newBin);
+            continue;
+          }
+
+          // 新品定尺を開く
+          const usable = stockOption.len - trim;
+          if (usable < part.len - 1e-9) {
+            unplaced.push(part);
+            continue;
+          }
+
+          const newBin = {
+            isExisting: false,
+            rawLen: stockOption.len,
+            trim: trim,
+            usableLen: usable,
+            price: stockOption.price,
+            cuts: [],
+            usedLen: 0,
+            kerfTotal: 0,
+            remaining: usable
+          };
+          placePart(newBin, part);
+          bins.push(newBin);
+        }
+
+        // 集計
+        let totalRawLen = 0;
+        let totalUsedLen = 0;
+        let totalWasteLen = 0;
+        let totalCost = 0;
+        let newCount = 0;
+        let existingCount = 0;
+        let hasPrice = stockOption.price > 0;
+
+        for (const bin of bins) {
+          totalRawLen += bin.rawLen;
+          totalUsedLen += bin.usedLen;
+          totalWasteLen += (bin.rawLen - bin.usedLen);
+          if (bin.isExisting) {
+            existingCount++;
+          } else {
+            newCount++;
+            totalCost += bin.price;
+          }
+        }
+
+        const utilPct = totalRawLen > 0 ? (totalUsedLen / totalRawLen) * 100 : 0;
+        const wastePct = 100 - utilPct;
+        const wasteCost = hasPrice ? totalCost * (wastePct / 100) : 0;
+
+        return {
+          stockOption,
+          bins,
+          unplaced,
+          totalRawLen,
+          totalUsedLen,
+          totalWasteLen,
+          totalCost,
+          wasteCost,
+          hasPrice,
+          newCount,
+          existingCount,
+          utilPct,
+          wastePct
+        };
+      }
+
+      function calculateCuts() {
+        const errorBox = $('errorBox');
+        errorBox.classList.remove('visible');
+        errorBox.textContent = '';
+
+        const state = readFormState();
+        const s1Len = parseFloat(state.stock1Len);
+        const s1Price = Math.max(0, parseFloat(state.stock1Price) || 0);
+        const s2Len = parseFloat(state.stock2Len);
+        const s2Price = Math.max(0, parseFloat(state.stock2Price) || 0);
+        const kerf = Math.max(0, parseFloat(state.kerf) || 0);
+        const trim = Math.max(0, parseFloat(state.trim) || 0);
+        const reusableMin = Math.max(0, parseFloat(state.reusableMin) || 0);
+        const unit = state.unit || '';
+
+        if (!Number.isFinite(s1Len) || s1Len <= 0) {
+          errorBox.textContent = t('msg_err_no_stock');
+          errorBox.classList.add('visible');
+          return;
+        }
+        if (trim >= s1Len) {
+          errorBox.textContent = t('msg_err_trim_too_big');
+          errorBox.classList.add('visible');
+          return;
+        }
+
+        const stockOptions = [{ len: s1Len, price: s1Price }];
+        const hasStock2 = Number.isFinite(s2Len) && s2Len > 0 && trim < s2Len;
+        if (hasStock2) {
+          stockOptions.push({ len: s2Len, price: s2Price });
+        }
+
+        // 手持ち端材の展開
+        const existingOffcuts = [];
+        for (const o of state.offcuts) {
+          const l = parseFloat(o.len);
+          const q = Math.floor(parseFloat(o.qty) || 0);
+          if (Number.isFinite(l) && l > 0 && q > 0) {
+            for (let i = 0; i < Math.min(q, 200); i++) {
+              existingOffcuts.push({ length: l });
+            }
+          }
+        }
+
+        // パーツ展開
+        const partsExpanded = [];
+        const colorMap = {};
+        let colorIdx = 0;
+
+        for (const p of state.parts) {
+          const l = parseFloat(p.len);
+          const q = Math.floor(parseFloat(p.qty) || 0);
+          const label = (p.label || '').trim();
+          if (Number.isFinite(l) && l > 0 && q > 0) {
+            const key = l + '|' + label;
+            if (!colorMap[key]) {
+              colorMap[key] = PART_COLORS[colorIdx % PART_COLORS.length];
+              colorIdx++;
+            }
+            for (let i = 0; i < Math.min(q, 500); i++) {
+              partsExpanded.push({
+                len: l,
+                label,
+                color: colorMap[key]
+              });
+            }
+          }
+        }
+
+        if (partsExpanded.length === 0) {
+          errorBox.textContent = t('msg_err_no_parts');
+          errorBox.classList.add('visible');
+          return;
+        }
+
+        // すべての定尺オプションで計算して比較
+        const maxUsable = Math.max(...stockOptions.map((s) => s.len - trim));
+        const maxOffcut = existingOffcuts.length > 0 ? Math.max(...existingOffcuts.map((o) => o.length)) : 0;
+        const absoluteMax = Math.max(maxUsable, maxOffcut);
+
+        const tooLong = partsExpanded.filter((p) => p.len > absoluteMax + 1e-9);
+        if (tooLong.length > 0) {
+          const names = [...new Set(tooLong.map((p) => formatNum(p.len) + unit + (p.label ? ' (' + p.label + ')' : '')))];
+          errorBox.textContent = t('msg_err_too_long') + ' ' + names.join(', ');
+          errorBox.classList.add('visible');
+          return;
+        }
+
+        const results = stockOptions.map((opt) => runFFDPack(partsExpanded, existingOffcuts, opt, kerf, trim));
+        const validResults = results.filter((r) => r.unplaced.length === 0);
+        if (validResults.length === 0) {
+          errorBox.textContent = t('msg_err_too_long');
+          errorBox.classList.add('visible');
+          return;
+        }
+
+        // 最適選定：両方単価ありなら総コストが安い方、なければ材料利用率が高い方
+        let best = validResults[0];
+        if (validResults.length > 1) {
+          const bothHavePrice = validResults.every((r) => r.hasPrice);
+          validResults.sort((a, b) => {
+            if (bothHavePrice && Math.abs(a.totalCost - b.totalCost) > 1e-6) {
+              return a.totalCost - b.totalCost;
+            }
+            return b.utilPct - a.utilPct;
+          });
+          best = validResults[0];
+        }
+
+        best.compared = validResults.length > 1;
+        best.unit = unit;
+        best.kerf = kerf;
+        best.reusableMin = reusableMin;
+        lastCalcResult = best;
+
+        renderResults(best);
+        $('resultsSection').classList.add('visible');
+        $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      // ============================================================
+      // 7. 結果描画（グルーピング・チェックボックス・色分け横棒グラフ・再利用端材）
+      // ============================================================
+      function renderResults(res) {
+        const u = res.unit;
+        const cmp = $('compareBanner');
+        if (res.compared) {
+          cmp.textContent = t('lbl_compare_stock') + ' (' + formatNum(res.stockOption.len) + u + ')';
+          cmp.classList.add('visible');
+        } else {
+          cmp.classList.remove('visible');
+        }
+
+        $('kpiTotalStocks').textContent = (res.newCount + res.existingCount) + ' ' + t('lbl_pcs');
+        $('kpiStocksBreakdown').textContent = t('lbl_breakdown_new') + ': ' + res.newCount + ' / ' + t('lbl_breakdown_ex') + ': ' + res.existingCount;
+
+        $('kpiUtil').textContent = formatNum(res.utilPct) + '%';
+        $('kpiUsedLen').textContent = t('lbl_used_sum') + ': ' + formatNum(res.totalUsedLen) + u;
+
+        $('kpiWaste').textContent = formatNum(res.wastePct) + '%';
+        $('kpiWasteLen').textContent = formatNum(res.totalWasteLen) + u;
+
+        if (res.hasPrice) {
+          $('kpiCost').textContent = Math.round(res.totalCost).toLocaleString();
+          $('kpiWasteCost').textContent = t('lbl_waste_cost') + ': ' + Math.round(res.wasteCost).toLocaleString();
+        } else {
+          $('kpiCost').textContent = '-';
+          $('kpiWasteCost').textContent = t('lbl_no_price');
+        }
+
+        $('printMeta').textContent =
+          t('kpi_stocks') + ': ' + (res.newCount + res.existingCount) + t('lbl_pcs') +
+          ' | ' + t('kpi_util') + ': ' + formatNum(res.utilPct) + '%' +
+          ' | ' + t('kpi_waste') + ': ' + formatNum(res.wastePct) + '%';
+
+        // 同一パターンのグルーピング
+        const groupsMap = new Map();
+        const reusableItems = [];
+
+        res.bins.forEach((bin) => {
+          const cutsSig = bin.cuts.map((c) => formatNum(c.len) + ':' + c.label).join('|');
+          const sig = (bin.isExisting ? 'EX' : 'NW') + '|' + formatNum(bin.rawLen) + '|' + formatNum(bin.trim) + '|' + cutsSig;
+          if (!groupsMap.has(sig)) {
+            groupsMap.set(sig, { bin, count: 1 });
+          } else {
+            groupsMap.get(sig).count++;
+          }
+          if (res.reusableMin > 0 && bin.remaining >= res.reusableMin - 1e-9) {
+            reusableItems.push({ len: bin.remaining, fromExisting: bin.isExisting });
+          }
+        });
+
+        const out = $('patternOutput');
+        out.innerHTML = '';
+
+        let idx = 0;
+        groupsMap.forEach((g) => {
+          idx++;
+          const bin = g.bin;
+          const letter = String.fromCharCode(64 + ((idx - 1) % 26) + 1) + (idx > 26 ? Math.floor((idx - 1) / 26) : '');
+          const card = document.createElement('div');
+          card.className = 'pattern-card';
+
+          const badgeType = bin.isExisting
+            ? '<span class="badge badge-existing">' + escapeHtml(t('lbl_existing_stock')) + '</span>'
+            : '<span class="badge badge-new">' + escapeHtml(t('lbl_new_stock')) + '</span>';
+
+          // バー描画
+          let barHtml = '';
+          const total = bin.rawLen;
+          if (bin.trim > 0) {
+            const pct = (bin.trim / total) * 100;
+            const info = t('leg_trim') + ': ' + formatNum(bin.trim) + u;
+            barHtml += '<div class="bar-seg trim" style="width:' + pct + '%" data-info="' + escapeHtml(info) + '" title="' + escapeHtml(info) + '"></div>';
+          }
+
+          bin.cuts.forEach((c, cIdx) => {
+            const pct = (c.len / total) * 100;
+            const text = pct > 9 ? formatNum(c.len) : '';
+            const info = t('leg_part') + ': ' + formatNum(c.len) + u + (c.label ? ' (' + c.label + ')' : '');
+            barHtml += '<div class="bar-seg" style="width:' + pct + '%; background:' + c.color + ';" data-info="' + escapeHtml(info) + '" title="' + escapeHtml(info) + '">' + escapeHtml(text) + '</div>';
+            if (cIdx < bin.cuts.length - 1 && res.kerf > 0) {
+              const kPct = Math.max(0.6, (res.kerf / total) * 100);
+              const kInfo = t('leg_kerf') + ': ' + formatNum(res.kerf) + u;
+              barHtml += '<div class="bar-seg kerf" style="width:' + kPct + '%" data-info="' + escapeHtml(kInfo) + '" title="' + escapeHtml(kInfo) + '"></div>';
+            }
+          });
+
+          if (bin.remaining > 0.01) {
+            const isReuse = res.reusableMin > 0 && bin.remaining >= res.reusableMin - 1e-9;
+            const wPct = (bin.remaining / total) * 100;
+            const wText = wPct > 10 ? formatNum(bin.remaining) : '';
+            const wInfo = (isReuse ? t('leg_reusable') : t('leg_waste')) + ': ' + formatNum(bin.remaining) + u;
+            barHtml += '<div class="bar-seg ' + (isReuse ? 'reusable' : 'waste') + '" style="width:' + wPct + '%" data-info="' + escapeHtml(wInfo) + '" title="' + escapeHtml(wInfo) + '">' + escapeHtml(wText) + '</div>';
+          }
+
+          const cutsDesc = bin.cuts.map((c) => formatNum(c.len) + u + (c.label ? ' [' + escapeHtml(c.label) + ']' : '')).join(' / ');
+
+          card.innerHTML =
+            '<div class="pattern-header">' +
+              '<label class="pattern-check-label">' +
+                '<input type="checkbox" class="pat-done-check">' +
+                '<span class="pattern-title-text">' + escapeHtml(t('lbl_pattern')) + ' ' + letter + ' (' + formatNum(bin.rawLen) + u + ')</span>' +
+              '</label>' +
+              '<div style="display:flex; gap:6px; align-items:center;">' +
+                badgeType +
+                '<span class="badge badge-count">&times; ' + g.count + ' ' + escapeHtml(t('lbl_pcs')) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="cut-bar">' + barHtml + '</div>' +
+            '<div class="bar-tooltip-info"></div>' +
+            '<div class="pattern-details">' + cutsDesc + '</div>' +
+            '<div class="pattern-detail-meta">' +
+              escapeHtml(t('lbl_used_sum')) + ': ' + formatNum(bin.usedLen) + u +
+              ' | ' + escapeHtml(t('leg_kerf')) + ': ' + formatNum(bin.kerfTotal) + u +
+              ' | ' + escapeHtml(t('lbl_waste_rem')) + ': ' + formatNum(bin.remaining) + u +
+            '</div>';
+
+          // チェックボックスで完了状態トグル
+          const chk = card.querySelector('.pat-done-check');
+          chk.addEventListener('change', () => {
+            card.classList.toggle('completed', chk.checked);
+          });
+
+          // バータップで詳細表示
+          const tip = card.querySelector('.bar-tooltip-info');
+          card.querySelectorAll('.bar-seg').forEach((seg) => {
+            seg.addEventListener('click', () => {
+              tip.textContent = seg.getAttribute('data-info') || '';
+              tip.classList.add('visible');
+            });
+          });
+
+          out.appendChild(card);
+        });
+
+        // 再利用端材リスト
+        const reuseBox = $('reusableBox');
+        const reuseList = $('reusableList');
+        reuseList.innerHTML = '';
+        if (res.reusableMin > 0 && reusableItems.length > 0) {
+          const groupedReuse = new Map();
+          reusableItems.forEach((it) => {
+            const k = formatNum(it.len);
+            groupedReuse.set(k, (groupedReuse.get(k) || 0) + 1);
+          });
+          groupedReuse.forEach((cnt, lenStr) => {
+            const li = document.createElement('li');
+            li.textContent = lenStr + u + ' × ' + cnt + ' ' + t('lbl_pcs');
+            reuseList.appendChild(li);
+          });
+          reuseBox.classList.add('visible');
+        } else {
+          reuseBox.classList.remove('visible');
+        }
+      }
+
+      // ============================================================
+      // 8. プリセット保存・呼び出し・削除
+      // ============================================================
+      function getPresets() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY_PRESETS) || '[]');
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function savePresets(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function renderPresets() {
+        const container = $('presetList');
+        const presets = getPresets();
+        container.innerHTML = '';
+        if (presets.length === 0) {
+          container.innerHTML = '<span style="font-size:0.84rem; color:#64748b;">' + escapeHtml(t('lbl_preset_empty')) + '</span>';
+          return;
+        }
+        presets.forEach((p, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'preset-chip';
+          chip.innerHTML =
+            '<button type="button" class="chip-load">' + escapeHtml(p.name) + '</button>' +
+            '<button type="button" class="chip-del" aria-label="Delete">&times;</button>';
+          chip.querySelector('.chip-load').addEventListener('click', () => {
+            applyFormState(p.data);
+            showToast(t('msg_preset_loaded'));
+          });
+          chip.querySelector('.chip-del').addEventListener('click', () => {
+            const next = getPresets();
+            next.splice(idx, 1);
+            savePresets(next);
+            renderPresets();
+            showToast(t('msg_preset_deleted'));
+          });
+          container.appendChild(chip);
+        });
+      }
+
+      function handleSavePreset() {
+        const name = $('presetNameInput').value.trim();
+        if (!name) {
+          showToast(t('msg_preset_need_name'));
+          $('presetNameInput').focus();
+          return;
+        }
+        const list = getPresets();
+        list.unshift({ name, data: readFormState(), savedAt: Date.now() });
+        savePresets(list.slice(0, 20));
+        $('presetNameInput').value = '';
+        renderPresets();
+        showToast(t('msg_preset_saved'));
+        maybeShowInterstitial('save_preset');
+      }
+
+      // ============================================================
+      // 9. コピー・印刷・共有（Web Share API + クリップボードフォールバック）
+      // ============================================================
+      function copyTextFallback(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(msg);
+          }).catch(() => {
+            legacyCopy(text, msg);
+          });
+        } else {
+          legacyCopy(text, msg);
+        }
+      }
+
+      function legacyCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        showToast(msg);
+      }
+
+      function handleCopyResult() {
+        if (!lastCalcResult) return;
+        const r = lastCalcResult;
+        const u = r.unit;
+        const lines = [
+          '[' + t('app_title') + ']',
+          t('kpi_stocks') + ': ' + (r.newCount + r.existingCount) + ' ' + t('lbl_pcs') + ' (' + t('lbl_breakdown_new') + ':' + r.newCount + ' / ' + t('lbl_breakdown_ex') + ':' + r.existingCount + ')',
+          t('kpi_util') + ': ' + formatNum(r.utilPct) + '% | ' + t('kpi_waste') + ': ' + formatNum(r.wastePct) + '%'
+        ];
+        if (r.hasPrice) {
+          lines.push(t('kpi_cost') + ': ' + Math.round(r.totalCost).toLocaleString());
+        }
+        lines.push('---');
+        r.bins.forEach((b, i) => {
+          const cuts = b.cuts.map((c) => formatNum(c.len) + u + (c.label ? '(' + c.label + ')' : '')).join(' / ');
+          lines.push('#' + (i + 1) + ' [' + formatNum(b.rawLen) + u + '] ' + cuts + ' | ' + t('lbl_waste_rem') + ':' + formatNum(b.remaining) + u);
+        });
+        copyTextFallback(lines.join('\n'), t('msg_copied'));
+        maybeShowInterstitial('copy_text');
+      }
+
+      function handleShare() {
+        const shareData = {
+          title: t('app_title'),
+          text: t('share_text'),
+          url: window.location.href
+        };
+        if (navigator.share) {
+          navigator.share(shareData).catch(() => {});
+        } else {
+          copyTextFallback(t('share_text') + '\n' + window.location.href, t('msg_share_copied'));
+        }
+        maybeShowInterstitial('share');
+      }
+
+      // ============================================================
+      // 10. 初期化イベント登録
+      // ============================================================
+      function init() {
+        const initialLang = detectInitialLang();
+        currentLang = initialLang;
+        updateLanguage($('langSelect').value);
+
+        // 数値欄タップ時の全選択
+        ['stock1Len', 'stock1Price', 'stock2Len', 'stock2Price', 'kerfInput', 'trimInput', 'reusableMinInput'].forEach((id) => {
+          const el = $(id);
+          bindSelectAll(el);
+          el.addEventListener('input', saveCurrentInput);
+        });
+
+        $('unitSelect').addEventListener('change', () => {
+          toggleFractionGuide();
+          saveCurrentInput();
+        });
+
+        $('langSelect').addEventListener('change', function () {
+          updateLanguage(this.value);
+        });
+
+        $('btnAddOffcut').addEventListener('click', () => addOffcutRow('', '1'));
+        $('btnAddPart').addEventListener('click', () => addPartRow('', '1', ''));
+        $('btnCalculate').addEventListener('click', calculateCuts);
+        $('btnLoadSample').addEventListener('click', loadSampleData);
+        $('btnHeaderSample').addEventListener('click', loadSampleData);
+        $('btnSavePreset').addEventListener('click', handleSavePreset);
+        $('btnCopyText').addEventListener('click', handleCopyResult);
+        $('btnPrint').addEventListener('click', () => {
+          window.print();
+          maybeShowInterstitial('print');
+        });
+        $('btnShareResult').addEventListener('click', handleShare);
+        $('btnHeaderShare').addEventListener('click', handleShare);
+
+        // 入力クリア + Undoガード
+        $('btnClearAll').addEventListener('click', () => {
+          lastClearedBackup = readFormState();
+          applyFormState({
+            stock1Len: '',
+            stock1Price: '',
+            stock2Len: '',
+            stock2Price: '',
+            unit: $('unitSelect').value,
+            kerf: '3',
+            trim: '0',
+            reusableMin: '',
+            offcuts: [],
+            parts: [{ len: '', qty: '1', label: '' }]
+          });
+          $('resultsSection').classList.remove('visible');
+          $('errorBox').classList.remove('visible');
+          $('undoBar').classList.add('visible');
+        });
+
+        $('btnUndoClear').addEventListener('click', () => {
+          if (lastClearedBackup) {
+            applyFormState(lastClearedBackup);
+            $('undoBar').classList.remove('visible');
+          }
+        });
+
+        // 前回入力復元
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_INPUT) || 'null');
+          if (saved) {
+            applyFormState(saved);
+          } else {
+            addPartRow('', '1', '');
+          }
+        } catch (e) {
+          addPartRow('', '1', '');
+        }
+
+        renderPresets();
+
+        // AdSense 広告ユニット初期化
+        try {
+          document.querySelectorAll('.adsbygoogle').forEach(() => {
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+          });
+        } catch (e) {}
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
